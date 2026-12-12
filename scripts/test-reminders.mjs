@@ -15,7 +15,7 @@ try{
  for(let day=19;day<=25;day++){
   user.last_reminder_day=null;const before=sent.length,now=new Date(`2026-10-${day}T15:30:00Z`);
   await runReminders(env,now);assert.equal(sent.length-before,expected.has(day)?1:0,`weekday ${day}`);
-  if(expected.has(day)){assert(sent.at(-1).text.includes(expected.get(day)));assert(sent.at(-1).text.includes(day===19||day===22?'10 минут':'12 минут'));await runReminders(env,now);assert.equal(sent.length-before,1,'no duplicate');}
+  if(expected.has(day)){assert(sent.at(-1).text.includes(expected.get(day)));assert(sent.at(-1).text.includes(day===19||day===22?'скакалка':'ходьба'));await runReminders(env,now);assert.equal(sent.length-before,1,'no duplicate');}
  }
  assert.equal(sent.length,4);
  user.last_reminder_day=null;completed=true;await runReminders(env,new Date('2026-10-20T15:30:00Z'));assert.equal(sent.length,4,'completed day is skipped');completed=false;
@@ -23,5 +23,10 @@ try{
  user.timezone='America/Los_Angeles';user.last_reminder_day=null;
  await runReminders(env,new Date('2026-10-21T01:30:00Z')); // local Tuesday at 18:30, UTC Wednesday
  assert.equal(sent.length,5);assert(sent.at(-1).text.includes('низ A'));assert.equal(user.last_reminder_day,'2026-10-20');
+ user.timezone='Europe/Moscow';
+ for(const [target,utc] of [['00:00','2026-10-18T21:00:00Z'],['06:30','2026-10-19T03:30:00Z'],['23:45','2026-10-19T20:45:00Z']]){
+  user.last_reminder_day=null;user.reminder_time=target;const before=sent.length;
+  await runReminders(env,new Date(utc));assert.equal(sent.length,before+1,target);
+ }
  console.log('PASS reminders: Mon/Tue/Thu/Fri, focus and cardio, rest days, deduplication, completed-day suppression, time window, and local timezone. Telegram requests were mocked; no messages sent.');
 }finally{globalThis.fetch=realFetch;}

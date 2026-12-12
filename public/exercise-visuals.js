@@ -2,10 +2,22 @@
    НЕ являются биомеханически точным видеоинструктажем. Используются как резерв, если демонстрация недоступна. */
 (() => {
 'use strict';
-const category={pushUp:'push',calfRaise:'calf',gluteBridge:'bridge',pushElevated:'pushElev',pushPause:'push',splitSquat:'split',reverseLunge:'lunge',goblet:'squat',oneRow:'row',bentRow:'row',rdl:'hinge',floorPress:'floor',squeezePress:'floor',skullCrusher:'triFloor',curl:'curl',hammer:'curl',concentration:'curlSeated',reverseCurl:'curl',tricepsOH:'tri',shoulderPress:'up',deadBug:'bug',treadmill:'walk'};
+const category={lateralRaise:'raise',rearFly:'fly',rope:'rope',pushUp:'push',calfRaise:'calf',gluteBridge:'bridge',pushElevated:'pushElev',pushPause:'push',splitSquat:'split',reverseLunge:'lunge',goblet:'squat',oneRow:'row',bentRow:'row',rdl:'hinge',floorPress:'floor',squeezePress:'floor',skullCrusher:'triFloor',curl:'curl',hammer:'curl',concentration:'curlSeated',reverseCurl:'curl',tricepsOH:'tri',shoulderPress:'up',deadBug:'bug',treadmill:'walk'};
 const line=(a,b,c,d)=>`<line x1="${a}" y1="${b}" x2="${c}" y2="${d}"/>`;
 const head=(x,y)=>`<circle cx="${x}" cy="${y}" r="13"/>`;
 const motion={
+ raise:`<path d="M66 177H258" opacity=".3"/>${head(162,36)}<path d="M162 51V113L139 171M162 113L186 171M141 66H183"/>
+ <g class="lift-left"><path d="M141 66L105 61L72 66"/><path stroke="#FF5D96" d="M72 57V75"/></g>
+ <g class="lift-right"><path d="M183 66L219 61L252 66"/><path stroke="#FF5D96" d="M252 57V75"/></g>
+ <path d="M141 66L129 133M183 66L195 133" opacity=".3" stroke-dasharray="4 9"/>`,
+ fly:`<g transform="translate(-18,10)">${head(72,74)}<path d="M86 78L157 99L129 132L149 168M104 84L92 143M47 172H173"/>
+ <path d="M82 143H101" stroke="#FF5D96"/></g><g transform="translate(239 118) scale(.8)">
+ <path d="M0 -43V54M-21 -23H21"/>${head(0,-51)}
+ <path stroke-dasharray="4 8" opacity=".4" d="M-21 -23L-33 42M21 -23L33 42"/>
+ <path d="M-21 -23L-56 -27L-84 -23M21 -23L56 -27L84 -23"/><path stroke="#FF5D96" d="M-84 -30V-16M84 -30V-16"/></g>`,
+ rope:`<path d="M83 183H241" opacity=".36"/><g class="rope-hop">${head(162,45)}
+ <path d="M162 60V119L150 151L154 170H146M162 119L174 151L170 170H178M162 72L141 99L125 92M162 72L183 99L199 92"/>
+ <path d="M125 92C59 205 265 205 199 92" class="rope-loop" stroke="#FF5D96" stroke-width="4"/></g>`,
  calf:`<path d="M225 36v135M105 171h138" stroke="#b7778f" stroke-width="3"/>${head(153,43)}${line(153,58,153,115)}${line(153,80,223,94)}${line(153,115,153,153)}${line(153,153,176,169)}<path d="M153 169h23" stroke-dasharray="4 5" opacity=".5"/><path d="M117 157v-22m-6 7 6-7 6 7" stroke="#F95E95" stroke-width="3"/>`,
  bridge:`${line(45,172,283,172)}${head(65,155)}${line(80,158,160,113)}${line(160,113,220,113)}${line(220,113,240,168)}${line(240,168,259,168)}${line(92,151,127,166)}<path d="M80 158h80l60-45" stroke-dasharray="5 6" opacity=".4"/><path d="M160 153v-25m-6 7 6-7 6 7" stroke="#F95E95" stroke-width="3"/>`,
  pushElev:`<path d="M248 147h33v20h-33z" stroke="#b7778f" fill="#583546"/><g class="mv-push">${head(96,119)}${line(110,120,207,111)}${line(207,111,262,139)}${line(131,117,135,161)}${line(167,113,180,161)}</g>${line(55,168,283,168)}`,
@@ -35,7 +47,7 @@ function assetFor(key){
  if(!asset||!safeUrl(asset.src))return null;
  return {...asset,src:safeUrl(asset.src),poster:safeUrl(asset.poster)};
 }
-function graphicFor(key){const mode=category[key]||'curl';return `<div class="motion-card"><div class="motion-label"><span class="motion-pulse"></span> ${['calf','bridge'].includes(mode)?'Схема положения и движения':'Схематичная анимация движения'}</div><svg aria-label="Схема направления движения" role="img" viewBox="0 0 325 205" class="motion-svg ${mode}" xmlns="http://www.w3.org/2000/svg"><g fill="none" stroke="#f1a7bd" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">${motion[mode]}</g></svg><small>Показывает принцип движения, не точную технику. Читай подсказки ниже.</small></div>`;}
+function graphicFor(key){const mode=category[key]||'curl';return `<div class="motion-card"><div class="motion-label"><span class="motion-pulse"></span> ${mode==='fly'?'Наклон сбоку · разведение спереди':['calf','bridge'].includes(mode)?'Схема положения и движения':'Схематичная анимация движения'}</div><svg aria-label="Схема направления движения" role="img" viewBox="0 0 325 205" class="motion-svg ${mode}" xmlns="http://www.w3.org/2000/svg"><g fill="none" stroke="#f1a7bd" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">${motion[mode]}</g></svg><small>Показывает принцип движения, не точную технику. Читай подсказки ниже.</small></div>`;}
 function render(key){
  const asset=assetFor(key);if(!asset)return graphicFor(key);
  const name=window.FORMA_EXERCISES?.[key]?.name||'Упражнение',gif=asset.type==='gif',paused=gif&&asset.poster&&isPaused(key);

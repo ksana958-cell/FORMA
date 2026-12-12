@@ -31,7 +31,7 @@ async function authUser(request,env){
  const t=Number(params.get('auth_date'));const now=Math.floor(Date.now()/1000);if(!t||t>now+60||now-t>86400)throw Object.assign(Error('Сессия истекла — открой Mini App снова'),{status:401});
  let user;try{user=JSON.parse(params.get('user')||'null')}catch{};if(!user?.id)throw Object.assign(Error('В Telegram не найден пользователь'),{status:401});
  if(String(user.id)!==String(env.OWNER_TELEGRAM_ID))throw Object.assign(Error('Приложение доступно только владельцу'),{status:403});
- return {id:String(user.id),first_name:String(user.first_name||'Глеб').slice(0,64)};
+ return {id:String(user.id),first_name:String(user.first_name||'Спортсмен').slice(0,64)};
 }
 async function ensureUser(env,user){await env.DB.prepare('INSERT INTO users(user_id, first_name) VALUES (?, ?) ON CONFLICT(user_id) DO UPDATE SET first_name = excluded.first_name').bind(user.id,user.first_name).run();}
 async function telegram(env,method,payload){const res=await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/${method}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});const data=await res.json().catch(()=>({ok:false}));if(!res.ok||!data.ok)throw Error('Ошибка Telegram: '+(data.description||res.status));return data;}
@@ -42,7 +42,7 @@ async function onTelegram(request,env){
  const msg=update.message;if(msg?.chat?.type==='private'&&typeof msg.text==='string'&&msg.text.startsWith('/start')){
    const id=String(msg.from?.id||'');const allowed=env.OWNER_TELEGRAM_ID&&id===String(env.OWNER_TELEGRAM_ID);
    if(!allowed){await telegram(env,'sendMessage',{chat_id:msg.chat.id,text:env.OWNER_TELEGRAM_ID?'Этот бот персональный и не принимает других пользователей.':`Привет! Твой Telegram ID: ${id}\nУкажи его как секрет OWNER_TELEGRAM_ID в переменных BotHost, затем перезапусти /start.`});return json({ok:true});}
-   await ensureUser(env,{id,first_name:msg.from?.first_name||'Глеб'});
+   await ensureUser(env,{id,first_name:msg.from?.first_name||'Спортсмен'});
    await env.DB.prepare('UPDATE users SET chat_id = ? WHERE user_id = ?').bind(String(msg.chat.id),id).run();
    const keyboard=env.APP_URL?{inline_keyboard:[[{text:'Открыть FORMA ↗',web_app:{url:env.APP_URL}}]]}:undefined;
    await telegram(env,'sendMessage',{chat_id:msg.chat.id,text:'FORMA 🩷\n\nТвой дневник тренировок готов. Открывай приложение, отмечай подходы и следи за прогрессом.\n\nНапоминания включаются в настройках приложения.',...(keyboard?{reply_markup:keyboard}:{})});
@@ -51,7 +51,7 @@ async function onTelegram(request,env){
 }
 async function handleApi(request,env){
  const path=new URL(request.url).pathname,method=request.method.toUpperCase();
- if(path==='/api/health')return json({ok:true,version:'2.6.0-media',telegramConfigured:!!env.BOT_TOKEN,databaseConfigured:!!env.DB});
+ if(path==='/api/health')return json({ok:true,version:'2.7.0',telegramConfigured:!!env.BOT_TOKEN,databaseConfigured:!!env.DB});
  const user=await authUser(request,env);if(!env.DB)return fail('База данных SQLite не подключена',503);
  await ensureUser(env,user);const uid=user.id;
  if(path==='/api/bootstrap'&&method==='GET'){
@@ -99,7 +99,7 @@ async function handleApi(request,env){
  }
  if(path==='/api/workouts'&&method==='POST'){
   const b=await readBody(request,35000);if(!validId(b.id)||!validDay(b.date)||!['mon','tue','wed','thu','fri'].includes(b.day_id)||!Array.isArray(b.exercises)||b.exercises.length>15)return fail('Некорректная тренировка');
-  const exercises=b.exercises.map(x=>({key:String(x.key||'').slice(0,50),sets:Array.isArray(x.sets)?x.sets.slice(0,12).map(s=>({reps:bounded(s.reps,0,300),weight:bounded(s.weight,0,100),done:!!s.done})):[]}));
+  const exercises=b.exercises.map(x=>({...(x.key==='rope'?{level:x.level==='steady'?'steady':'start'}:{}),key:String(x.key||'').slice(0,50),sets:Array.isArray(x.sets)?x.sets.slice(0,12).map(s=>({reps:bounded(s.reps,0,300),weight:bounded(s.weight,0,100),done:!!s.done})):[]}));
   await env.DB.prepare('INSERT OR IGNORE INTO workouts (id,user_id,date,day_id,duration_sec,exercises_json,completed_at) VALUES (?,?,?,?,?,?,?)').bind(b.id,uid,b.date,b.day_id,Math.round(bounded(b.duration_sec,0,20000)),JSON.stringify(exercises),new Date().toISOString()).run();return json({ok:true});
  }
  if(path.startsWith('/api/workouts/')&&method==='DELETE'){
@@ -110,7 +110,7 @@ async function handleApi(request,env){
   await env.DB.prepare('DELETE FROM workouts WHERE id=? AND user_id=?').bind(id,uid).run();return json({ok:true});
  }
  if(path==='/api/settings'&&method==='POST'){
-  const b=await readBody(request);const time=String(b.reminder_time||'18:00');if(!/^(?:0[8-9]|1[0-9]|20):(?:00|15|30|45)$/.test(time))return fail('Время напоминания должно быть с 08:00 до 20:45');
+  const b=await readBody(request);const time=String(b.reminder_time||'18:00');if(!/^(?:[01][0-9]|2[0-3]):(?:00|15|30|45)$/.test(time))return fail('Время напоминания должно быть с 00:00 до 23:45 с шагом в 15 минут');
   let tz=String(b.timezone||'Europe/Moscow').slice(0,90);try{new Intl.DateTimeFormat('en',{timeZone:tz})}catch{tz='Europe/Moscow'}
   await env.DB.prepare('UPDATE users SET reminder_enabled=?,reminder_time=?,timezone=?,updated_at=CURRENT_TIMESTAMP WHERE user_id=?').bind(b.reminder_enabled?1:0,time,tz,uid).run();return json({ok:true});
  }
@@ -120,11 +120,11 @@ async function handleApi(request,env){
  return fail('Маршрут не найден',404);
 }
 export async function runReminders(env,now=new Date()){if(!env.DB||!env.BOT_TOKEN)return;const rows=await env.DB.prepare('SELECT user_id,chat_id,timezone,reminder_time,last_reminder_day FROM users WHERE reminder_enabled=1 AND chat_id IS NOT NULL').bind().all();for(const u of rows.results||[]){try{
-  const parts=new Intl.DateTimeFormat('en-US',{timeZone:u.timezone||'Europe/Moscow',weekday:'short',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false,hourCycle:'h23'}).formatToParts(now);
+  const parts=new Intl.DateTimeFormat('en-US',{timeZone:u.timezone||'Europe/Moscow',weekday:'short',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(now);
   const p=Object.fromEntries(parts.map(x=>[x.type,x.value]));if(!['Mon','Tue','Thu','Fri'].includes(p.weekday))continue;
   const date=`${p.year}-${p.month}-${p.day}`;if(u.last_reminder_day===date)continue;const time=`${p.hour.padStart(2,'0')}:${p.minute}`;const [hour,minute]=time.split(':').map(Number);const [targetHour,targetMinute]=u.reminder_time.split(':').map(Number);const delta=(hour*60+minute)-(targetHour*60+targetMinute);if(delta<0||delta>=60)continue;
   const completed=await env.DB.prepare('SELECT id FROM workouts WHERE user_id=? AND date=? LIMIT 1').bind(u.user_id,date).first();if(completed)continue;
-  const type={Mon:'верх A: грудь, спина и руки + 10 минут дорожки',Tue:'низ A: ноги и корпус + 12 минут дорожки',Thu:'верх B: грудь, спина, плечи и руки + 10 минут дорожки',Fri:'низ B: ноги и корпус + 12 минут дорожки'}[p.weekday];
+  const type={Mon:'верх A: грудь, спина и руки · дорожка или скакалка по самочувствию',Tue:'низ A: ноги и корпус · ходьба по желанию',Thu:'верх B: грудь, спина, плечи и руки · дорожка или скакалка по самочувствию',Fri:'низ B: ноги и корпус · ходьба по желанию'}[p.weekday];
   await telegram(env,'sendMessage',{chat_id:u.chat_id,text:`FORMA · день тренировки 💪\n\nСегодня в плане: ${type}.\nОткрой приложение, чтобы начать и отметить подходы.`,...(env.APP_URL?{reply_markup:{inline_keyboard:[[{text:'Начать тренировку ↗',web_app:{url:env.APP_URL}}]]}}:{})});
   await env.DB.prepare('UPDATE users SET last_reminder_day=? WHERE user_id=?').bind(date,u.user_id).run();
  }catch(error){console.error('Reminder error:',String(error).slice(0,120));}}}

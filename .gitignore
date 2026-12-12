@@ -1,0 +1,11 @@
+/node_modules/
+/data/
+/.env
+/.env.*
+!/.env.example
+/FORMA_preview.html
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+*.log
+.DS_Store
