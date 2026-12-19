@@ -5,25 +5,77 @@ const B=window.FORMA_BRIDGE;
 if(!B)return;
 const S=B.state, $=(s,root=document)=>root.querySelector(s), e=B.safe;
 const EXTRA_KEY='forma-demo-v2';
-let extra={waists:[],photos:[]},photoCache=new Map();
-function localRead(){try{const saved=JSON.parse(localStorage.getItem(EXTRA_KEY)||'{}');extra={waists:Array.isArray(saved.waists)?saved.waists:[],photos:Array.isArray(saved.photos)?saved.photos:[]};}catch{}}
+let extra={lower:[],waists:[],photos:[]},photoCache=new Map();
+function localRead(){try{const saved=JSON.parse(localStorage.getItem(EXTRA_KEY)||'{}');extra={lower:Array.isArray(saved.lower)?saved.lower:[],waists:Array.isArray(saved.waists)?saved.waists:[],photos:Array.isArray(saved.photos)?saved.photos:[]};}catch{}}
 function localWrite(){if(!S.demo)return;try{const saved=JSON.parse(localStorage.getItem(EXTRA_KEY)||'{}');localStorage.setItem(EXTRA_KEY,JSON.stringify({...saved,...extra}));}catch{B.toast('Место в браузере закончилось: фото лучше сохранить отдельно.')}}
 function dName(date){return new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'short'}).format(new Date(date+'T12:00:00'))}
-function n(v){return Math.round(Number(v)||0)}
 function chart(data,key,color){const rows=[...data].filter(v=>Number.isFinite(+v[key])).sort((a,b)=>a.date.localeCompare(b.date));if(!rows.length)return `<div class="empty">Пока нет измерений — добавь первую запись</div>`;const last=rows.slice(-14),W=320,H=114,P=15;let vs=last.map(x=>Number(x[key])),min=Math.min(...vs),max=Math.max(...vs);const range=Math.max(max-min,1),pad=range*.35;min-=pad;max+=pad;const pt=last.map((x,i)=>[(P+(W-2*P)*(last.length===1?.5:i/(last.length-1))),H-P-(Number(x[key])-min)/(max-min)*(H-2*P)]);const coords=pt.map(p=>p.join(',')).join(' ');return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="График ${e(key)}"><path d="M${P} ${H-P}H${W-P}" stroke="#6a4656" stroke-width="1"/>${last.length>1?`<polyline points="${coords}" fill="none" stroke="${color}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>`:''}${pt.map((p,i)=>`<circle cx="${p[0]}" cy="${p[1]}" r="4.5" fill="${color}"><title>${e(last[i].date)} · ${e(last[i][key])}</title></circle>`).join('')}</svg><div class="v2-muted">${dName(last[0].date)} — ${dName(last[last.length-1].date)} · ${e(key)}: ${last.at(-1)[key]}</div>`;}
+function lowerTrend(){
+ const rows=[...extra.lower].sort((a,b)=>b.date.localeCompare(a.date));
+ if(!rows.length)return 'Низ живота · добавь первый замер';
+ const last=rows[0],fmt=n=>n.toFixed(1).replace('.',',');
+ const days=r=>(Date.parse(last.date)-Date.parse(r.date))/86400000;
+ const base=rows.filter(r=>days(r)>=21&&days(r)<=35).sort((a,b)=>Math.abs(days(a)-28)-Math.abs(days(b)-28))[0];
+ const delta=base?Math.round((last.cm-base.cm)*10)/10:0;
+ const diff=base?(delta>0?'+':'')+fmt(delta)+' см за '+days(base)+' дн.':'Для сравнения нужен замер за 21–35 дней до последнего';
+ return 'Низ живота · '+fmt(+last.cm)+' см · '+dName(last.date)+'<br>'+diff;
+}
 function renderMini(){
-  const el=$('#progress-compact');if(!el)return;
-  const lastWeight=[...S.weights].sort((a,b)=>b.date.localeCompare(a.date))[0]?.kg;
-  const displayWeight=lastWeight??83.1;
-  const sessions=S.workouts.filter(w=>w.exercises?.length).length;
-  const progress=Math.min(100,Math.max(0,(83.1-displayWeight)/(83.1-79)*100));
-  el.innerHTML=`<div class="v2-feature"><div class="v2-feature-header"><div><div class="v2-eyebrow">ШАГ ЗА ШАГОМ</div><h3>Твой прогресс</h3><p>Вес, талия и силовые показатели</p></div><button class="v2-primary" data-v2-progress>Открыть ↗</button></div><div class="v2-nums"><div class="v2-stat"><b>${e(String(displayWeight).replace('.',','))} <small>кг</small></b><span>${lastWeight==null?'Вес на старте':'Последний вес'}</span></div><div class="v2-stat"><b>${sessions}</b><span>Тренировок</span></div><div class="v2-stat"><b>${extra.waists.length||'—'}</b><span>Замеров талии</span></div></div><div class="goal-caption"><span>Ориентир · 20 декабря</span><strong>79 кг</strong></div><div class="goal-track" role="progressbar" aria-label="Изменение веса от 83,1 к 79 кг" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(progress)}"><span style="width:${progress}%"></span></div></div>`;
+ const el=$('#progress-compact');if(!el)return;
+ const last=[...S.weights].sort((a,b)=>b.date.localeCompare(a.date))[0];
+ const waist=[...extra.waists].sort((a,b)=>b.date.localeCompare(a.date))[0];
+ const days=new Set(S.workouts.filter(w=>B.strengthCount(w)||!w.exercises?.length).map(w=>w.date)).size;
+ el.innerHTML=`<div class="v2-feature"><div class="v2-feature-header"><div><h3>Мои показатели</h3></div><button class="v2-primary" data-v2-progress>Замеры</button></div><div class="v2-nums">
+ <div class="v2-stat"><b>${last?e(String(last.kg).replace('.',','))+' кг':'—'}</b><span>Вес</span></div>
+ <div class="v2-stat"><b>${waist?e(String(waist.cm).replace('.',','))+' см':'—'}</b><span>Талия</span></div>
+ <div class="v2-stat"><b>${days}</b><span>Дней с силовой</span></div></div><p class="lower-trend">${lowerTrend()}</p></div>`;
+}
+function strengthHistory(){
+ const logs=new Map();
+ const sorted=[...S.workouts].sort((a,b)=>b.date.localeCompare(a.date)||(b.completed_at||'').localeCompare(a.completed_at||''));
+ for(const w of sorted)for(const row of w.exercises||[]){
+  const ex=window.FORMA_EXERCISES[row.key],sets=row.sets.filter(t=>t.done);
+  if(!ex||ex.type==='cardio'||!sets.length)continue;
+  if(!logs.has(row.key))logs.set(row.key,[]);
+  const log=logs.get(row.key);
+  if(log.length<2)log.push({date:w.date,line:sets.map(t=>ex.type==='dumbbell'?t.weight+' × '+t.reps:t.reps+' повт.').join(' · ')});
+ }
+ if(!logs.size)return '<p class="plan-help">Отметь силовые подходы, чтобы сравнить результаты двух занятий.</p>';
+ return `<p class="plan-help">Последние два занятия · кг на гантель × повторы. Для односторонних движений — на каждую сторону.</p>`+
+ Array.from(logs,([key,log])=>`<details class="fold"><summary>${e(window.FORMA_EXERCISES[key].name)}</summary>${log.map(l=>`<div class="log-compare"><span>${dName(l.date)}</span><b>${e(l.line)}</b></div>`).join('')}</details>`).join('');
 }
 window.addEventListener('forma:workouts-rendered',renderMini);
-function progressHTML(){const waists=[...extra.waists].sort((a,b)=>b.date.localeCompare(a.date));const lastW=[...S.weights].sort((a,b)=>b.date.localeCompare(a.date))[0];const lastWaist=waists[0];const completed=S.workouts.filter(x=>x.exercises?.length).length;const weights=S.weights;const vol={};for(const w of S.workouts.filter(w=>w.exercises?.length).sort((a,b)=>a.date.localeCompare(b.date))){for(const ex of w.exercises||[]){const total=(ex.sets||[]).filter(s=>s.done&&s.weight>0).reduce((a,s)=>a+s.weight*s.reps,0);if(total){vol[ex.key]=Math.max(vol[ex.key]||0,total)}}}const top=Object.entries(vol).sort((a,b)=>b[1]-a[1]).slice(0,3);
-return `${B.modalHead('Мой прогресс')}<div class="v2-eyebrow">ТЕЛО · СИЛА · РЕГУЛЯРНОСТЬ</div><div class="v2-nums"><div class="v2-stat"><b>${lastW?lastW.kg:'83,1'} кг</b><span>Вес</span></div><div class="v2-stat"><b>${lastWaist?lastWaist.cm+' см':'—'}</b><span>Талия</span></div><div class="v2-stat"><b>${completed}</b><span>Тренировок</span></div></div><form id="v2-progress-form"><div class="v2-form-grid"><div class="field-group"><label class="label">Дата</label><input type="date" name="date" value="${B.today}" max="${B.today}" required class="field"></div><div class="field-group"><label class="label">Вес, кг</label><input type="number" step="0.1" min="30" max="300" name="kg" value="" placeholder="Например, 83.1" class="field"></div></div><div class="field-group"><label class="label">Талия на уровне пупка, см</label><input type="number" step="0.1" min="40" max="200" name="cm" placeholder="Например, 90" class="field"></div><button class="primary full" type="submit">Сохранить замер</button></form><div class="v2-chart-card"><strong>Масса тела</strong>${chart(weights,'kg','#f04982')}</div><div class="v2-chart-card"><strong>Окружность талии</strong>${chart(extra.waists,'cm','#d98cb1')}</div><div class="v2-chart-card"><strong>Лучшие объёмы по упражнениям</strong>${top.length?top.map(([key,value])=>`<div class="item-line">${e(window.FORMA_EXERCISES[key]?.name||key)} · ${n(value)} кг × повторений</div>`).join(''):'<div class="empty">Отметь первые подходы — появится прогресс по упражнениям.</div>'}<div class="v2-muted">Объём = сумма веса × повторения отмеченных подходов. Это ориентир объёма работы, а не измерение мышц.</div></div><div class="section-row"><h2>Фото формы</h2><span class="small-muted">Раз в 2 недели</span></div><div class="v2-photo-grid" id="v2-photos">${extra.photos.length?extra.photos.slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,8).map(p=>`<div class="v2-photo"><img data-v2-photo="${e(p.id)}" alt="Фотография прогресса ${e(p.date)}"><small>${dName(p.date)}</small><button type="button" class="v2-photo-delete" data-v2-delete-photo="${e(p.id)}" aria-label="Удалить фотографию">×</button></div>`).join(''):'<p class="v2-text-note">Фото пока нет. Делай снимки в одинаковом освещении, если это комфортно.</p>'}</div><div class="field-group"><label class="label">Добавить фото формы</label><input type="file" accept="image/*" id="v2-photo-file" class="field"></div><p class="v2-text-note">В демо фото остаются только в этом браузере. При публикации синхронизация фотографий требует закрытого хранилища на BotHost; без него фото не загружаются на сервер. Фотографии доступны только владельцу.</p>`;}
+function progressHTML(){const waists=[...extra.waists].sort((a,b)=>b.date.localeCompare(a.date));const lastW=[...S.weights].sort((a,b)=>b.date.localeCompare(a.date))[0];const lastWaist=waists[0];const completed=new Set(S.workouts.filter(w=>B.strengthCount(w)||!w.exercises?.length).map(w=>w.date)).size;const weights=S.weights;return `${B.modalHead('Мой прогресс')}<div class="v2-eyebrow">ТЕЛО · СИЛА · РЕГУЛЯРНОСТЬ</div><div class="v2-nums"><div class="v2-stat"><b>${lastW?lastW.kg+' кг':'—'}</b><span>Вес</span></div><div class="v2-stat"><b>${lastWaist?lastWaist.cm+' см':'—'}</b><span>Талия</span></div><div class="v2-stat"><b>${completed}</b><span>Дней с силовой</span></div></div><div class="lower-trend">${lowerTrend()}</div>
+ <form id="v2-progress-form"><div class="v2-form-grid"><div class="field-group"><label class="label">Дата</label><input type="date" name="date" value="${B.today}" max="${B.today}" required class="field"></div><div class="field-group"><label class="label">Вес, кг</label><input type="number" step="0.1" min="30" max="300" name="kg" value="" placeholder="кг" class="field"></div></div><div class="v2-form-grid">
+ <label class="field-group"><span class="label">На уровне пупка, см</span><input type="number" step="0.1" min="40" max="200" name="cm" inputmode="decimal" placeholder="Талия" class="field"></label>
+ <label class="field-group"><span class="label">На 3 см ниже, см</span><input type="number" step="0.1" min="40" max="200" name="lowerCm" inputmode="decimal" placeholder="Низ живота" class="field"></label></div>
+ <details class="fold"><summary>Как измерять раз в неделю</summary><p>Утром до завтрака, после туалета. Встань ровно, расслабь живот, измерь на спокойном выдохе. Держи ленту горизонтально, без натяжения кожи. 3 см ниже пупка — личная точка сравнения, а не медицинский норматив.</p><p>Можно заполнить только одно поле. Повторный ввод за ту же дату исправит этот замер. Оценивай изменения за несколько недель, а не за один день.</p></details>
+ <button class="primary full" type="submit">Сохранить замер</button></form>
+ <div class="v2-chart-card"><strong>Низ живота · 3 см ниже пупка</strong>${chart(extra.lower,'cm','#ff679a')}</div>
+ <div class="v2-chart-card"><strong>Масса тела</strong>${chart(weights,'kg','#f04982')}</div><div class="v2-chart-card"><strong>Талия · уровень пупка</strong>${chart(extra.waists,'cm','#d98cb1')}</div><div class="v2-chart-card"><strong>Силовой журнал</strong>${strengthHistory()}</div><div class="section-row"><h2>Фото формы</h2><span class="small-muted">Раз в 2 недели</span></div><div class="v2-photo-grid" id="v2-photos">${extra.photos.length?extra.photos.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(p=>`<div class="v2-photo"><img data-v2-photo="${e(p.id)}" alt="Фотография прогресса ${e(p.date)}"><small>${dName(p.date)}</small><button type="button" class="v2-photo-delete" data-v2-delete-photo="${e(p.id)}" aria-label="Удалить фотографию">×</button></div>`).join(''):'<p class="v2-text-note">Фото пока нет. Делай снимки в одинаковом освещении, если это комфортно.</p>'}</div><div class="field-group"><label class="label">Добавить фото формы</label><input type="file" accept="image/*" id="v2-photo-file" class="field"></div><p class="v2-text-note">${S.demo?'В демо фото хранятся в этом браузере.':'Фото доступны только владельцу.'}</p>`;}
 function showProgress(){B.openModal(progressHTML());hydratePhotos()}
-async function saveMeasure(form){const fd=new FormData(form),date=String(fd.get('date')),kg=String(fd.get('kg')||'').trim(),cm=String(fd.get('cm')||'').trim();if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||date>B.today)return B.toast('Проверь дату');if(!kg&&!cm)return B.toast('Укажи вес или талию');if(kg&&(!Number.isFinite(+kg)||+kg<30||+kg>300))return B.toast('Вес должен быть 30–300 кг');if(cm&&(!Number.isFinite(+cm)||+cm<40||+cm>200))return B.toast('Талия должна быть 40–200 см');try{if(!S.demo)await B.api('measurements',{method:'POST',body:JSON.stringify({date,...(kg?{kg:+kg}:{}),...(cm?{cm:+cm}:{})})});if(kg){S.weights=S.weights.filter(x=>x.date!==date);S.weights.push({date,kg:+kg});B.demoSave();}if(cm){extra.waists=extra.waists.filter(x=>x.date!==date);extra.waists.push({date,cm:+cm});localWrite();}B.toast('Замер сохранён ✓');renderMini();showProgress();}catch(err){B.toast(err.message)}}
+async function saveMeasure(form){
+ const fd=new FormData(form),date=String(fd.get('date')),payload={date};
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||date>B.today)return B.toast('Проверь дату');
+ const fields=[['kg',S.weights,'kg',30,300],['cm',extra.waists,'cm',40,200],['lowerCm',extra.lower,'cm',40,200]];
+ for(const [key,,,min,max] of fields){
+  const raw=String(fd.get(key)??'').trim().replace(',','.');
+  if(!raw)continue;
+  if(!Number.isFinite(+raw)||+raw<min||+raw>max)return B.toast(key==='kg'?'Вес: 30–300 кг':'Окружность: 40–200 см');
+  payload[key]=+raw;
+ }
+ if(Object.keys(payload).length===1)return B.toast('Укажи хотя бы один замер');
+ try{
+  if(!S.demo)await B.api('measurements',{method:'POST',body:JSON.stringify(payload)});
+  for(const [key,rows,column] of fields){
+   if(!(key in payload))continue;
+   const index=rows.findIndex(x=>x.date===date);
+   if(index>=0)rows.splice(index,1);
+   rows.push({date,[column]:payload[key]});
+  }
+  B.demoSave();localWrite();B.toast('Замер сохранён ✓');renderMini();showProgress();
+ }catch(err){B.toast(err.message)}
+}
 async function imageResize(file){if(file.size>12*1024*1024)throw Error('Фото должно быть не больше 12 МБ');return new Promise((resolve,reject)=>{const im=new Image(),u=URL.createObjectURL(file);im.onload=()=>{const cv=document.createElement('canvas'),k=Math.min(1,680/Math.max(im.width,im.height));cv.width=Math.round(im.width*k);cv.height=Math.round(im.height*k);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);URL.revokeObjectURL(u);resolve(cv.toDataURL('image/jpeg',.63));};im.onerror=()=>{URL.revokeObjectURL(u);reject(Error('Не удалось открыть фото'))};im.src=u;})}
 async function savePhoto(file){if(!file||!file.type.startsWith('image/'))return;if(extra.photos.length>=16)return B.toast('Лимит 16 снимков. Сохрани копию и освободи место.');try{const image=await imageResize(file);if(image.length>400000)throw Error('Фото слишком большое после сжатия');const rec={id:crypto.randomUUID(),date:B.today};if(S.demo){rec.image=image;extra.photos.push(rec);localWrite();}else{await B.api('progress-photos',{method:'POST',body:JSON.stringify({...rec,image})});extra.photos.push(rec);}photoCache.set(rec.id,image);showProgress();B.toast('Фото сохранено ✓');}catch(err){B.toast(err.message)}}
 async function deleteProgressPhoto(id){if(!confirm('Удалить эту фотографию из дневника?'))return;try{if(!S.demo)await B.api('progress-photos/'+encodeURIComponent(id),{method:'DELETE'});extra.photos=extra.photos.filter(x=>x.id!==id);photoCache.delete(id);localWrite();showProgress();B.toast('Фото удалено');}catch(err){B.toast(err.message)}}
@@ -31,24 +83,32 @@ async function hydratePhotos(){for(const p of extra.photos){const el=$(`[data-v2
 function coachHint(key,sets,targetReps){const eX=window.FORMA_EXERCISES[key];if(eX?.type==='cardio')return '<div class="v2-indicator">Ходьба в разговорном темпе. Указанные минуты включают спокойное начало и заминку.</div>';
  const sessions=S.workouts.filter(w=>w.exercises?.some(a=>a.key===key&&a.sets?.some(x=>x.done))).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,2);
  let tip='Выбери нагрузку, при которой остаётся 2–3 чистых повтора в запасе. Вначале важны уверенное движение и восстановление.';
+ let lastLine='';
  if(sessions.length){
   const records=sessions.map(w=>w.exercises.find(x=>x.key===key)),range=targetReps||eX.reps;
   const upper=Number(range.match(/\d+[–-](\d+)/)?.[1]||range.match(/\d+/)?.[0]||15),low=Number(range.match(/\d+/)?.[0]||8);
   const recent=records[0].sets.filter(x=>x.done);
-  const fullAtTop=rec=>rec.sets.length>=sets.length&&rec.sets.every(x=>x.done&&x.reps>=upper);
+  lastLine=recent.map(v=>eX.type==='dumbbell'?v.weight+' кг × '+v.reps:v.reps+' повт.').join(' · ');
+  // A full week can prescribe different set counts for the same movement.
+  const fullAtTop=(rec,index)=>{
+   const plan=window.FORMA_PLANS[sessions[index].day_id];
+   const expected=plan?.exercises.includes(key)?(plan.prescriptions?.[key]?.sets??eX.sets):sets.length;
+   return rec.sets.length>=expected&&rec.sets.every(x=>x.done&&x.reps>=upper);
+  };
   const allWeights=records.flatMap(rec=>rec.sets.filter(x=>x.done).map(x=>x.weight));
   const sameLoad=eX.type==='body'||new Set(allWeights).size===1;
-  if(fullAtTop(records[0])){
-   tip=records.length===2&&records[0]!==records[1]&&sessions[0].date!==sessions[1].date&&fullAtTop(records[1])&&sameLoad
-    ?(eX.type==='body'?'Два занятия у верхней границы. Если вариант упражнения был одинаковым и оставалось 2–3 повтора в запасе, можно добавить паузу или немного усложнить вариант.':'Два занятия выполнены у верхней границы с одинаковым весом. Если техника чистая и остаётся 2–3 повтора в запасе, добавь минимальный шаг веса и вернись к нижней границе повторов. Вес сам не повышается.')
+  if(S.session?.mode==='easy')tip='В лёгком режиме не увеличивай вес. Оставь запас и сосредоточься на технике.';
+  else if(fullAtTop(records[0],0)){
+   tip=records.length===2&&records[0]!==records[1]&&sessions[0].date!==sessions[1].date&&fullAtTop(records[1],1)&&sameLoad
+    ?(eX.type==='dumbbell'&&allWeights.every(v=>v>=15)?'Достигнут предел гантелей. Оставь 15 кг, добавь короткую паузу или замедли опускание без потери техники.':eX.type==='body'?'Два занятия у верхней границы. Если вариант упражнения был одинаковым и оставалось 2–3 повтора в запасе, можно добавить паузу или немного усложнить вариант.':'Два занятия выполнены у верхней границы с одинаковым весом. Если техника чистая и остаётся 2–3 повтора в запасе, добавь минимальный шаг веса и вернись к нижней границе повторов. Вес сам не повышается.')
     :'В прошлый раз достиг верхней границы. Закрепи её во всех подходах с тем же весом и вариантом упражнения; пока не спеши добавлять нагрузку.';
-  }else if(recent.some(x=>x.reps<low))tip='Часть подходов была ниже диапазона. Отдохни подольше или снизь вес; для отжиманий подними опору для рук. Не добирай повторы ценой техники.';
+  }else if(recent.some(x=>x.reps<low))tip='Часть подходов была ниже диапазона. Отдохни подольше или снизь вес. Не добирай повторы ценой техники.';
   else tip='Продолжай с тем же весом и добавляй чистые повторы внутри диапазона, сохраняя 2–3 в запасе. Сокращённая тренировка тоже считается работой.';
  }
- return `<div class="v2-feature coach-hint"><div class="v2-eyebrow">✦ ПОМОЩНИК · ПО ЖУРНАЛУ</div><p>${e(tip)}</p><p class="v2-muted">Подсказка учитывает отмеченные подходы. Технику и самочувствие она не оценивает.</p></div>`;
+ return `<div class="v2-feature coach-hint"><div class="v2-eyebrow">ПОДСКАЗКА</div>${lastLine?`<p><b>В прошлый раз:</b> ${e(lastLine)}</p>`:''}<p>${e(tip)}</p><p class="v2-muted">Ориентируйся на технику и самочувствие.</p></div>`;
 }
 window.FORMA_V2={coachHint};
-async function initialize(){if(S.demo){localRead();}else{try{const res=await B.api('v2/bootstrap');extra={waists:res.waists||[],photos:res.photos||[]};}catch(err){B.toast('Прогресс временно недоступен: '+err.message)}}renderMini();}
+async function initialize(){if(S.demo){localRead();}else{try{const res=await B.api('v2/bootstrap');extra={lower:res.lower||[],waists:res.waists||[],photos:res.photos||[]};}catch(err){B.toast('Прогресс временно недоступен: '+err.message)}}renderMini();}
 if(window.FORMA_APP_READY){initialize();}else{window.addEventListener('forma:ready',initialize,{once:true});}
 document.addEventListener('click',async ev=>{
  const t=ev.target.closest('[data-v2-progress],[data-v2-delete-photo]');if(!t)return;

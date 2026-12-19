@@ -28,7 +28,7 @@ for (const file of ['styles.css', 'v2.css', 'dark-theme.css']) {
   if (!tag.test(html)) throw new Error('Missing stylesheet: ' + file);
   html = html.replace(tag, () => `<style>\n${css}\n</style>`);
 }
-for (const file of ['exercises.js', 'videos.js', 'exercise-visuals.js', 'app.js', 'v2.js']) {
+for (const file of ['exercises.js', 'videos.js', 'exercise-visuals.js','intervals.js', 'app.js', 'v2.js']) {
   let js = await read('public/' + file);
   if(file==='videos.js'){
     const context={window:{}};runInNewContext(js,context,{timeout:1000});

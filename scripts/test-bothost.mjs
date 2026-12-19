@@ -49,7 +49,7 @@ for(const legacy of [false,true]){
    db.close();
   }
   await boot();
-  const health=await api('/api/health');assert.equal(health.body.version,'2.6.0-media');assert(!('aiProvider' in health.body));
+  const health=await api('/api/health');assert.equal(health.body.version,'2.8.0');assert(!('aiProvider' in health.body));
   const home=await fetch(origin+'/');assert.equal(home.status,200);const markup=await home.text();assert(!markup.includes('food-screen'));assert(!markup.includes('meal-plan.js'));assert.equal((markup.match(/class="tab(?: active)?"/g)||[]).length,3);
   assert.equal((await fetch(origin+'/styles.css')).status,200);
   if(!legacy){
@@ -79,10 +79,17 @@ for(const legacy of [false,true]){
   const forged=toSign(owner,{signature:'signed-value'}).replace('signature=signed-value','signature=modified-value');
   assert.equal((await api('/api/bootstrap',{id:forged})).status,401);
   const start=await api('/api/bootstrap');assert.equal(start.body.workouts.length,initialCount);assert(!('meals' in start.body));assert(!('calorie_goal' in start.body.user));
+  for(const time of ['00:00','06:30','23:45']){
+   ok(await api('/api/settings',{method:'POST',body:{reminder_enabled:true,reminder_time:time,timezone:'Europe/Moscow'}}));
+  }
+  assert.equal((await api('/api/settings',{method:'POST',body:{reminder_time:'24:00'}})).status,400);
   ok(await api('/api/settings',{method:'POST',body:{reminder_enabled:true,reminder_time:'18:30',timezone:'Europe/Moscow'}}));
   ok(await api('/api/measurements',{method:'POST',body:{date:'2026-10-17',kg:82.8,cm:89}}));
+  ok(await api('/api/measurements',{method:'POST',body:{date:'2026-10-17',lowerCm:92}}));
+  ok(await api('/api/measurements',{method:'POST',body:{date:'2026-10-17',lowerCm:91.5}}));
+  assert.equal((await api('/api/measurements',{method:'POST',body:{date:'2026-10-17',cm:88,lowerCm:3}})).status,400);
   for(const [day,date] of [['mon','2026-10-12'],['tue','2026-10-13'],['thu','2026-10-15'],['fri','2026-10-16']]){
-   ok(await api('/api/workouts',{method:'POST',body:{id:randomUUID(),date,day_id:day,duration_sec:1800,exercises:[{key:'floorPress',sets:[{reps:12,weight:6,done:true}]}]}}));
+   ok(await api('/api/workouts',{method:'POST',body:{id:randomUUID(),date,day_id:day,duration_sec:1800,exercises:[{key:'floorPress',sets:[{reps:12,weight:6,done:true}]},...(day==='mon'?[{key:'rope',level:'steady',sets:[{reps:10,weight:0,done:true}]}]:[])]}}));
   }
   assert.equal((await api('/api/workouts',{method:'POST',body:{id:randomUUID(),date:'2026-10-17',day_id:'sat',exercises:[]}})).status,400);
   const pid=randomUUID(),sample=Buffer.from('photo persistence fixture');
@@ -96,9 +103,12 @@ for(const legacy of [false,true]){
   ok(await api('/telegram/webhook',{method:'POST',body:{update_id:7},headers:{'X-Telegram-Bot-Api-Secret-Token':secret}}));
   await shutdown();await boot();
   const after=await api('/api/bootstrap');assert.equal(after.body.workouts.length,initialCount+4);assert.equal(after.body.weights[0].kg,82.8);assert.equal(after.body.user.reminder_time,'18:30');assert.equal(after.body.user.reminder_enabled,1);
+  const rope=after.body.workouts.find(w=>w.day_id==='mon').exercises.at(-1);
+  assert.equal(rope.level,'steady');assert.equal(rope.sets[0].reps,10);
   if(legacy)assert(after.body.workouts.some(w=>w.id==='legacy-workout'&&w.day_id==='wed'));
   for(const day of ['mon','tue','thu','fri'])assert(after.body.workouts.some(w=>w.day_id===day));
   const afterExtra=await api('/api/v2/bootstrap');assert.equal(afterExtra.body.waists.length,initialCount+1);assert.equal(afterExtra.body.photos[0].id,pid);
+  assert.deepEqual(afterExtra.body.lower,[{date:'2026-10-17',cm:91.5}]);
   ok(await api('/api/progress-photos/'+pid,{method:'DELETE'}));assert.equal((await api('/api/progress-photos/'+pid)).status,404);
   await shutdown();
   const db=new DatabaseSync(join(dir,'forma.sqlite'));

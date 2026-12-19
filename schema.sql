@@ -1,6 +1,6 @@
 CREATE TABLE IF NOT EXISTS users (
   user_id TEXT PRIMARY KEY,
-  first_name TEXT NOT NULL DEFAULT 'Глеб',
+  first_name TEXT NOT NULL DEFAULT 'Спортсмен',
   chat_id TEXT,
   timezone TEXT NOT NULL DEFAULT 'Europe/Moscow',
   reminder_enabled INTEGER NOT NULL DEFAULT 0,
@@ -27,6 +27,12 @@ CREATE TABLE IF NOT EXISTS weights (
 
 -- Progress measurements and private photos
 CREATE TABLE IF NOT EXISTS waists (
+  user_id TEXT NOT NULL,
+  date TEXT NOT NULL,
+  cm REAL NOT NULL,
+  PRIMARY KEY(user_id, date)
+);
+CREATE TABLE IF NOT EXISTS lower_abdomen (
   user_id TEXT NOT NULL,
   date TEXT NOT NULL,
   cm REAL NOT NULL,
