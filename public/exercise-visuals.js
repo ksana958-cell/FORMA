@@ -2,10 +2,15 @@
    НЕ являются биомеханически точным видеоинструктажем. Используются как резерв, если демонстрация недоступна. */
 (() => {
 'use strict';
-const category={lateralRaise:'raise',rearFly:'fly',rope:'rope',pushUp:'push',calfRaise:'calf',gluteBridge:'bridge',pushElevated:'pushElev',pushPause:'push',splitSquat:'split',reverseLunge:'lunge',goblet:'squat',oneRow:'row',bentRow:'row',rdl:'hinge',floorPress:'floor',squeezePress:'floor',skullCrusher:'triFloor',curl:'curl',hammer:'curl',concentration:'curlSeated',reverseCurl:'curl',tricepsOH:'tri',shoulderPress:'up',deadBug:'bug',treadmill:'walk'};
+const category={reverseCrunch:'crunch',lateralRaise:'raise',rearFly:'fly',rope:'rope',pushUp:'push',calfRaise:'calf',gluteBridge:'bridge',pushElevated:'pushElev',pushPause:'push',splitSquat:'split',reverseLunge:'lunge',goblet:'squat',oneRow:'row',bentRow:'row',rdl:'hinge',floorPress:'floor',squeezePress:'floor',skullCrusher:'triFloor',curl:'curl',hammer:'curl',concentration:'curlSeated',reverseCurl:'curl',tricepsOH:'tri',shoulderPress:'up',deadBug:'bug',treadmill:'walk'};
 const line=(a,b,c,d)=>`<line x1="${a}" y1="${b}" x2="${c}" y2="${d}"/>`;
 const head=(x,y)=>`<circle cx="${x}" cy="${y}" r="13"/>`;
 const motion={
+ crunch:`<path d="M25 168H299" opacity=".35"/>${head(65,150)}
+ <path d="M80 151H182V79H251" opacity=".35" stroke-dasharray="6 10"/>
+ <path d="M80 151H135Q163 150 178 136L148 69L214 40M96 155L159 160"/>
+ <path d="M211 137Q215 110 194 93L195 107M194 93L208 91" stroke="#ff6195" stroke-width="5"/>`,
+
  raise:`<path d="M66 177H258" opacity=".3"/>${head(162,36)}<path d="M162 51V113L139 171M162 113L186 171M141 66H183"/>
  <g class="lift-left"><path d="M141 66L105 61L72 66"/><path stroke="#FF5D96" d="M72 57V75"/></g>
  <g class="lift-right"><path d="M183 66L219 61L252 66"/><path stroke="#FF5D96" d="M252 57V75"/></g>
@@ -47,7 +52,7 @@ function assetFor(key){
  if(!asset||!safeUrl(asset.src))return null;
  return {...asset,src:safeUrl(asset.src),poster:safeUrl(asset.poster)};
 }
-function graphicFor(key){const mode=category[key]||'curl';return `<div class="motion-card"><div class="motion-label"><span class="motion-pulse"></span> ${mode==='fly'?'Наклон сбоку · разведение спереди':['calf','bridge'].includes(mode)?'Схема положения и движения':'Схематичная анимация движения'}</div><svg aria-label="Схема направления движения" role="img" viewBox="0 0 325 205" class="motion-svg ${mode}" xmlns="http://www.w3.org/2000/svg"><g fill="none" stroke="#f1a7bd" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">${motion[mode]}</g></svg><small>Показывает принцип движения, не точную технику. Читай подсказки ниже.</small></div>`;}
+function graphicFor(key){const mode=category[key]||'curl';return `<div class="motion-card"><div class="motion-label"><span class="motion-pulse"></span> ${mode==='fly'?'Наклон сбоку · разведение спереди':['calf','bridge','crunch'].includes(mode)?'Схема положения и движения':'Схематичная анимация движения'}</div><svg aria-label="Схема направления движения" role="img" viewBox="0 0 325 205" class="motion-svg ${mode}" xmlns="http://www.w3.org/2000/svg"><g fill="none" stroke="#f1a7bd" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">${motion[mode]}</g></svg><small>Показывает принцип движения, не точную технику. Читай подсказки ниже.</small></div>`;}
 function render(key){
  const asset=assetFor(key);if(!asset)return graphicFor(key);
  const name=window.FORMA_EXERCISES?.[key]?.name||'Упражнение',gif=asset.type==='gif',paused=gif&&asset.poster&&isPaused(key);

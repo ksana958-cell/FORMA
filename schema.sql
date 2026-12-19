@@ -32,6 +32,12 @@ CREATE TABLE IF NOT EXISTS waists (
   cm REAL NOT NULL,
   PRIMARY KEY(user_id, date)
 );
+CREATE TABLE IF NOT EXISTS lower_abdomen (
+  user_id TEXT NOT NULL,
+  date TEXT NOT NULL,
+  cm REAL NOT NULL,
+  PRIMARY KEY(user_id, date)
+);
 CREATE TABLE IF NOT EXISTS progress_photos (
   id TEXT PRIMARY KEY,
   user_id TEXT NOT NULL,

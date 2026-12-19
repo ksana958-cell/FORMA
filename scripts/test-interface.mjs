@@ -193,3 +193,15 @@ assert(fresh.context.FORMA_V2.coachHint('curl',[{},{},{}],'8–12').includes('п
 console.log('PASS short sessions, readiness, both interval schedules, pause/resume, substitution, partial results and load ceiling.');
 if(process.env.FORMA_TEST_SNAPSHOT)fs.writeFileSync(process.env.FORMA_TEST_SNAPSHOT,JSON.stringify(snapshots));
 console.log('PASS interface: four days, calendar, warmup, easy/standard volume, weight entry and reuse, all four completed sessions, resume, legacy Wednesday, persistence and progression. No browser/layout verification.');
+
+await fresh.submit('v2-progress-form',{date:'2026-10-18',lowerCm:'91.6',cm:'88'});
+await fresh.submit('v2-progress-form',{date:'2026-09-20',lowerCm:'93'});
+await fresh.submit('v2-progress-form',{date:'2026-10-18',lowerCm:'91,5'});
+const check=load();
+await check.click({v2Progress:''});
+assert(check.nodes.get('#overlay-root').innerHTML.includes('-1,5 см за 28 дн.'));
+assert(check.nodes.get('#progress-compact').innerHTML.includes('91,5 см'));
+const measures=JSON.parse(memory.get('forma-demo-v2'));
+assert.equal(measures.waists[0].cm,88);assert.equal(measures.lower.length,2);
+assert(plans.fri.shortKeys.includes('reverseCrunch')&&plans.tue.shortKeys.includes('deadBug'));
+console.log('PASS independent abdomen records, backfill, correction and comparison after reload.');

@@ -353,3 +353,9 @@ svg {flex-shrink: 0;}
 @keyframes loop{0%,100%{transform:scaleY(1.05)}50%{transform:scaleY(-1.07)}}
 @media(max-width:375px){.choice{font-size:.813rem}.main-scroll{padding-inline:14px}.sheet{padding-inline:13px}.plan-card{gap:9px;padding:14px 10px}.header-orbit>span{font-size:.68rem}.set-row{gap:6px;padding:8px}.v2-stat b{font-size:.92rem}}
 .rope-clock .readiness{font-size:.875rem;text-align:left;color:#e3dce2}
+
+.lower-trend{padding:12px 14px;margin:12px 0 6px;border-radius:14px;background:rgba(245,73,125,.09);color:#ffd2df;font-size:14px;font-weight:600;line-height:1.55;font-variant-numeric:tabular-nums}
+#v2-progress-form .v2-form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+#v2-progress-form .field-group{min-width:0;display:flex;flex-direction:column;justify-content:space-between}
+#v2-progress-form .field{min-width:0;width:100%;box-sizing:border-box}
+#v2-progress-form .fold{margin:0 0 12px}
