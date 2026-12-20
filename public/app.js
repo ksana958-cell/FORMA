@@ -67,9 +67,10 @@ function closeModal(){rope.pause();window.FORMA_VISUALS?.stop?.();stopTimer();$(
 function modalHead(title){return `<div class="sheet-head"><h2>${safe(title)}</h2><button class="close-btn" data-close aria-label="Закрыть">×</button></div>`}
 function validSession(s){return s&&/^\d{4}-\d{2}-\d{2}$/.test(s.date)&&['mon','tue','wed','thu','fri'].includes(s.day_id)&&Array.isArray(s.exercises)&&s.exercises.length>0&&s.exercises.every(row=>EX[row.key]&&Array.isArray(row.sets)&&row.sets.length>0);}
 function needsEasyStart(){return new Set(state.workouts.filter(w=>w.exercises?.some(x=>EX[x.key]?.type!=='cardio'&&x.sets?.some(a=>a.done))).map(w=>w.date)).size<4;}
-function buildSessionRows(plan,mode){return plan.exercises.map(key=>{
+function buildSessionRows(plan,mode,pause=mode==='standard'){return plan.exercises.map(key=>{
+ if(key==='pushUp'&&pause)key='pushPause';
  const e=prescription(key,plan.id),isCardio=e.type==='cardio';
- const accessory=['reverseCrunch','reverseCurl','lateralRaise','rearFly','shoulderPress','pushUp','calfRaise','gluteBridge'].includes(key);
+ const accessory=['reverseCrunch','reverseCurl','lateralRaise','rearFly','shoulderPress','pushUp','pushPause','calfRaise','gluteBridge'].includes(key);
  const count=mode==='short'&&!isCardio?2:mode==='easy'&&!isCardio?Math.min(accessory?1:2,e.sets):e.sets;
  const last=[...state.workouts].sort((a,b)=>b.date.localeCompare(a.date)||(b.completed_at||'').localeCompare(a.completed_at||'')).flatMap(w=>w.exercises||[]).find(x=>x.key===key&&x.sets?.some(a=>a.done));
  const recorded=(last?.sets||[]).filter(x=>x.done&&Number.isFinite(x.weight));
@@ -84,7 +85,7 @@ function startSession(id,replace=false){
   if(cached.exercises.some(row=>row.elapsedMs>0||row.sets.some(x=>x.done))){openModal(`${modalHead('Есть незавершённая тренировка')}<p class="sheet-sub">За ${safe(formatDate(cached.date))} уже есть прогресс. Можно продолжить занятие или начать новое. При начале нового этот черновик будет заменён.</p><button class="primary full" data-resume-session>Продолжить сохранённую</button><button class="secondary full" style="margin-top:12px" data-replace-session="${safe(id)}">Начать новую тренировку</button>`);return;}
  }
  const mode=needsEasyStart()?'easy':'standard';
- state.session={id:crypto.randomUUID(),day_id:id,date:today,started_at:Date.now(),program_version:window.FORMA_PROGRAM_VERSION,mode,cardio:'walk',level:'start',warmup_done:false,exercises:buildSessionRows(plan,mode)};
+ state.session={id:crypto.randomUUID(),day_id:id,date:today,started_at:Date.now(),program_version:window.FORMA_PROGRAM_VERSION,mode,pauseReps:mode==='standard',cardio:'walk',level:'start',warmup_done:false,exercises:buildSessionRows(plan,mode)};
  state.sessionIndex=0;if(replace)localStorage.removeItem('forma-active-session');renderBriefing();
 }
 const rope=window.FORMA_ROPE;
@@ -112,7 +113,7 @@ function historyCard(w){
 function configure(s){
  const plan=PLANS[s.day_id];
  const short=s.mode==='short';
- let rows=buildSessionRows(plan,s.mode).filter(row=>!isAerobic(row));
+ let rows=buildSessionRows(plan,s.mode,s.pauseReps).filter(row=>!isAerobic(row));
  if(short)rows=rows.filter(row=>plan.shortKeys.includes(row.key));
  if(s.cardio==='walk')rows.push(buildSessionRows(plan,short?'easy':s.mode).at(-1));
  if(s.cardio==='rope' && plan.split==='upper' && !short){
@@ -138,6 +139,9 @@ function renderBriefing(){
  <div class="overline">${p.short} · объём</div>
  ${options('session-mode',[['easy','Лёгкий'],['standard','Полный'],['short','Короткий']],s.mode)}
  <p class="plan-help">${short?'Четыре упражнения по два подхода. Удобно перед учёбой.':easy?'По 1–2 подхода на упражнение. Для старта, после перерыва или в неделю репетиций.':'Обычный объём при хорошем восстановлении. Оставляй 2–3 повтора в запасе.'}</p>
+ ${upper&&!short?`<div class="overline">Отжимания</div>
+ ${options('push-style',[['plain','Обычные'],['pause','С паузой']],s.exercises.some(r=>r.key==='pushPause')?'pause':'plain')}
+ <p class="plan-help">${s.exercises.some(r=>r.key==='pushPause')?'3 секунды вниз, пауза 1–2 секунды, затем вверх. Оставь 2–3 повтора в запасе.':'Сохраняй полную амплитуду. При необходимости подними опору для рук.'}</p>`:''}
  <div class="overline">После силовой</div>
  ${options('cardio',choices,s.cardio)}
  ${jumping?`<section class="rope-setup"><b>Прыжки на двух ногах</b>
@@ -178,7 +182,8 @@ function renderExercise(){
  const finished=s.exercises.reduce((n,it)=>n+doneSets(it).length,0),total=s.exercises.reduce((n,it)=>n+it.sets.length,0);
  const setsHTML=row.sets.map((t,i)=>`<div class="set-row"><div class="set-number">${i+1}</div><label>${isCardio?'Минуты':'Повторы'}<input type="number" min="1" max="300" step="1" data-set-value="${i}" data-key="reps" value="${safe(t.reps)}" ${t.done?'readonly':''}></label>${e.type==='dumbbell'?`<label>Гантель, кг<input type="number" min="0" max="15" step="0.5" placeholder="Вес" data-set-value="${i}" data-key="weight" value="${safe(t.weight??'')}" ${t.done?'readonly':''}></label>`:'<div style="flex:1"></div>'}<button class="set-check ${t.done?'checked':''}" data-mark-set="${i}" aria-pressed="${t.done}" aria-label="Подход ${i+1}: ${t.done?'снять отметку':'отметить выполненным'}">${t.done?'✓':'○'}</button></div>`).join('');
  const technique=`<details class="fold technique" ${!doneSets(row).length&&!jump?'open':''}><summary>Помощник по технике</summary>
- ${window.FORMA_VISUALS?.render(row.key)||''}
+ ${row.key==='pushPause'?'<p class="plan-help">На GIF обычные отжимания. Внизу задержись на 1–2 секунды.</p>':''}
+ ${window.FORMA_VISUALS?.render(row.key==='pushPause'?'pushUp':row.key)||''}
  <div class="coach-box">${e.steps.map((st,i)=>`<div class="coach-step"><div class="coach-index">${i+1}</div><div>${safe(st)}</div></div>`).join('')}</div>
  <div class="cues-grid"><div class="cue"><b>✓ Делай</b>${safe(e.good)}</div><div class="cue warn"><b>Не делай</b>${safe(e.bad)}</div></div>
  <div class="breath">${safe(e.breath)}</div>
@@ -225,13 +230,15 @@ document.addEventListener('click',async e=>{
  if(e.target.closest('[data-program-guide]')){programGuide();return;}
  if(e.target.closest('[data-resume-session]')){resumeSession();return;}
  const replace=e.target.closest('[data-replace-session]');if(replace){startSession(replace.dataset.replaceSession,true);return;}
- const option=e.target.closest('[data-session-mode],[data-cardio],[data-rope-level],[data-ready]');
+ const option=e.target.closest('[data-push-style],[data-session-mode],[data-cardio],[data-rope-level],[data-ready]');
  if(option&&state.session?.warmup_done===false){
   const s=state.session, d=option.dataset;
   if(['easy','standard','short'].includes(d.sessionMode)){
    const wasShort=s.mode==='short';
+   if(s.mode!==d.sessionMode)s.pauseReps=d.sessionMode==='standard';
    s.mode=d.sessionMode;
    if(s.mode==='short'||wasShort){s.cardio=s.mode==='short'?'none':'walk';s.ready=false;s.level='start';}
+  }else if(['plain','pause'].includes(d.pushStyle)){s.pauseReps=d.pushStyle==='pause';
   }else if(['walk','none','rope'].includes(d.cardio)){
    if(d.cardio==='rope'&&(PLANS[s.day_id].split!=='upper'||s.mode==='short'))return;
    s.cardio=d.cardio;s.ready=false;s.level='start';

@@ -68,6 +68,12 @@ for(const [id,plan] of Object.entries(plans)){
  assert(easySets.some(count=>count===1)&&easySets.some(count=>count===2));
  assert.equal(B.state.session.exercises.at(-1).sets[0].reps,8);
  await click({sessionMode:'standard'});
+ if(plan.split==='upper'){
+  const press=()=>B.state.session.exercises.find(r=>r.key.startsWith('push'));
+  assert.equal(press().key,'pushPause');assert.equal(press().sets.length,2);
+  await click({pushStyle:'plain'});assert.equal(press().key,'pushUp');
+  await click({pushStyle:'pause'});assert.equal(press().target_reps,'10–20');
+ }
  assert.equal(B.state.session.exercises.at(-1).sets[0].reps,plan.cardio);
  for(const row of B.state.session.exercises)assert.equal(row.sets.length,plan.prescriptions?.[row.key]?.sets??EX[row.key].sets);
  snapshots['briefing-'+id]=nodes.get('#overlay-root').innerHTML;
@@ -205,3 +211,11 @@ const measures=JSON.parse(memory.get('forma-demo-v2'));
 assert.equal(measures.waists[0].cm,88);assert.equal(measures.lower.length,2);
 assert(plans.fri.shortKeys.includes('reverseCrunch')&&plans.tue.shortKeys.includes('deadBug'));
 console.log('PASS independent abdomen records, backfill, correction and comparison after reload.');
+
+await fresh.submit('v2-progress-form',{date:'2026-10-18',chest:'98',arm:'33.5',maxPush:'28',height:'179'});
+await fresh.submit('v2-progress-form',{date:'2026-10-18',arm:'34'});
+const baseline=load();
+await baseline.click({v2Progress:''});
+const page=baseline.nodes.get('#overlay-root').innerHTML;
+assert(page.includes('Бицепс в напряжении, см · 34')&&page.includes('Грудь, см · 98')&&page.includes('Максимум обычных отжиманий · 28'));
+assert.equal(JSON.parse(memory.get('forma-demo-v2')).metrics.length,4);

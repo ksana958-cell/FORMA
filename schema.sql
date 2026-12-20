@@ -46,3 +46,8 @@ CREATE TABLE IF NOT EXISTS progress_photos (
   created_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_progress_photos_user ON progress_photos(user_id, date DESC);
+
+CREATE TABLE IF NOT EXISTS progress_metrics (
+ user_id TEXT NOT NULL, date TEXT NOT NULL, metric TEXT NOT NULL, value REAL NOT NULL,
+ PRIMARY KEY(user_id, date, metric)
+);
