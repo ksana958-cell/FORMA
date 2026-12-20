@@ -6,9 +6,9 @@
   <meta name="theme-color" content="#1A1A1D">
   <meta name="description" content="FORMA — тренировки, календарь и прогресс в Telegram">
   <title>FORMA — твоя форма</title>
-  <link rel="stylesheet" href="/v2.css?v=2.6.0-media">
-  <link rel="stylesheet" href="/styles.css?v=2.6.0-media">
-  <link rel="stylesheet" href="/dark-theme.css?v=2.6.0-media">
+  <link rel="stylesheet" href="/v2.css?v=2.9.0">
+  <link rel="stylesheet" href="/styles.css?v=2.9.0">
+  <link rel="stylesheet" href="/dark-theme.css?v=2.9.0">
   <script src="https://telegram.org/js/telegram-web-app.js?64"></script>
 </head>
 <body>
@@ -20,16 +20,15 @@
     <main class="main-scroll" id="main-scroll">
       <section id="workouts-screen" class="screen active">
         <div class="eyebrow"><span id="today-label">СЕГОДНЯ</span><span class="eyebrow-line"></span><span>ТВОЙ РИТМ</span></div>
-        <div class="page-heading"><div><h1>Становись<br><span class="heading-accent">сильнее.</span></h1><p class="subhead">Дома. В своём темпе. С каждым повторением.</p></div><div class="header-orbit"><span>ТВОЙ ОРИЕНТИР</span><strong>20<span> / 12</span></strong><small>2026</small></div></div>
+        <div class="page-heading"><div><h1>Моя <span class="heading-accent">неделя</span></h1><p class="subhead">Пн · Вт · Чт · Пт</p></div><div class="header-orbit" id="week-summary"></div></div>
         <div class="hero-card" id="hero-card"></div>
         <div id="resume-session"></div>
-        <div class="section-row"><h2>Эта неделя</h2><button class="text-button" id="calendar-open">Календарь <span>↗</span></button></div>
+        <div class="section-row"><h2>По дням</h2><button class="text-button" id="calendar-open">Календарь</button></div>
         <div class="week-card" id="week-card"></div>
         <div class="section-row"><h2>Твоя программа</h2><span class="small-muted">4 ДНЯ / НЕДЕЛЯ</span></div>
         <div id="plan-list" class="plan-list"></div>
-        <button class="small-outline full program-guide-button" data-program-guide>Разминка, нагрузка и восстановление ↗</button>
+        <button class="small-outline full program-guide-button" data-program-guide>Как подобрать нагрузку</button>
         <div id="progress-compact"></div>
-        <div class="note-card"><span class="note-icon">✦</span><div><strong>Ты уже много двигаешься</strong><p>Пн и Чт — верх тела, Вт и Пт — ноги и корпус. После силовой — 10–12 минут дорожки. В среду и выходные достаточно привычных прогулок и восстановления.</p></div></div>
       </section>
     </main>
     <nav class="tabbar" aria-label="Основные разделы">
@@ -40,10 +39,11 @@
   </div>
   <div id="overlay-root"></div>
   <div id="toast-root" aria-live="polite"></div>
-  <script src="/exercises.js?v=2.6.0-media"></script>
-  <script src="/videos.js?v=2.6.0-media"></script>
-  <script src="/exercise-visuals.js?v=2.6.0-media"></script>
-  <script src="/app.js?v=2.6.0-media"></script>
-  <script src="/v2.js?v=2.6.0-media"></script>
+  <script src="/exercises.js?v=2.9.0"></script>
+  <script src="/videos.js?v=2.9.0"></script>
+  <script src="/exercise-visuals.js?v=2.9.0"></script>
+  <script src="/intervals.js?v=2.9.0"></script>
+  <script src="/app.js?v=2.9.0"></script>
+  <script src="/v2.js?v=2.9.0"></script>
 </body>
 </html>

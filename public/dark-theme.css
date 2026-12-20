@@ -1,4 +1,4 @@
-/* FORMA 2.6 — exercise media, calendar and progress */
+/* FORMA 2.7 — exercise media, calendar and progress */
 :root {color-scheme: dark;
   --bg: #1A1A1D;
   --surface: #242427;
@@ -289,3 +289,73 @@ svg {flex-shrink: 0;}
 .media-error {font-size: 12px; line-height: 1.6; color: #F0C1D6; margin: 12px 0;}
 .exercise-media-card [hidden] {display: none !important;}
 .exercise-media-card [data-media-fallback] .motion-card {margin-bottom: 0;}
+
+/* Training controls and log */
+.page-heading h1{font-size:clamp(2rem,8vw,2.85rem);letter-spacing:-.05em}
+.page-heading{margin:18px 0 20px}
+.header-orbit{margin:0}
+.header-orbit>span,.v2-stat span,.week-day-name,.cal-weekday,.plan-info small,.small-muted,.tab span,.overline,.set-row label,.label,.v2-muted,.hero-details,.hero-label,.plan-weekday,.eyebrow,.calendar-legend{font-size:.75rem;letter-spacing:.015em}
+.header-orbit strong{line-height:1.3}
+.hero-button{justify-content:center;max-width:none}
+.hero-card{min-height:0}
+.hero-card p,.plan-info strong,.primary,.secondary,.hero-button,.helper,.text-button,.sheet-sub,.coach-step,.cue,.breath,.v2-feature p,.small-outline,.session-outline,.calendar-day-info,.v2-text-note,.cal-day,.week-day-circle,.v2-primary,.rest-pill{font-size:.875rem;line-height:1.5}
+.set-check,.close-btn{min-width:44px;min-height:44px}
+.sheet{overscroll-behavior:contain}
+.sheet h3{margin:16px 0 6px}
+.sheet>p{margin:8px 0 14px;line-height:1.55}
+.sheet .sheet-head h2{margin-top:5px;font-size:1.25rem}
+.choice-strip,.clock-actions{display:flex;gap:6px;margin:9px 0}
+.choice{background:#27262b;border:1px solid #49444b;border-radius:12px;flex:1;min-width:0;color:#e3dce2;font-size:.875rem;font-weight:650;line-height:1.3;padding:10px 2px;min-height:48px}
+.choice[aria-pressed=true]{background:#4b2032;color:#ffe1ed;border-color:#ef5985;box-shadow:inset 0 0 0 1px #ef5985}
+.choice:focus-visible,summary:focus-visible{outline:2px solid #ffa5c4;outline-offset:2px}
+.plan-help,.rope-setup p,.history-entry p,.rope-clock p,.log-list,.log-compare{color:#cec3ca;font-size:.875rem;line-height:1.55}
+.plan-summary{font-weight:650;font-size:.91rem;margin:14px 0;color:#ffacce}
+.rope-setup,.rope-clock{border-radius:18px;padding:16px;border:1px solid #5b3e50;background:#282127}
+.rope-setup p{margin:8px 0}
+.readiness{display:flex;align-items:flex-start;gap:10px;font-size:.95rem;line-height:1.5;padding-top:12px;border-top:1px solid #634052}
+.readiness input{width:22px;height:22px;accent-color:#c3073f;flex-shrink:0;margin:0}
+.fold{border:1px solid #493844;border-radius:14px;margin:12px 0;padding:0 12px;overflow-wrap:anywhere}
+.fold summary{padding:14px 0;color:#fcebf4;cursor:pointer;font-size:.96rem;font-weight:700}
+.fold summary::marker{color:#fa6794}
+.fold[open]{padding-bottom:10px}
+.sheet-footer{bottom:calc(-28px - env(safe-area-inset-bottom,0px));z-index:3;padding-bottom:env(safe-area-inset-bottom,0px)}
+.end-early{display:block;min-height:44px;margin:16px auto 0}
+.rope-clock{text-align:center;background:radial-gradient(ellipse at top,#463041,#211e25);margin-bottom:14px}
+.rope-clock.jump-phase{background:radial-gradient(ellipse at top,#802040,#281c23);border-color:#ff6294}
+.rope-clock strong{display:block;font-size:clamp(3rem,15vw,5rem);letter-spacing:-.04em;font-variant-numeric:tabular-nums;line-height:1.22}
+.rope-clock progress{width:90%;height:8px;accent-color:#ff598f}
+.rope-clock p{margin:6px 0 14px}
+.phase{font-size:1rem;font-weight:750;color:#ffd2e4}
+.clock-actions button{flex:1}
+.history-entry{margin-top:16px;text-align:left;border-top:1px solid #604254;padding-top:12px}
+.log-list{list-style:none;padding:0;margin:0}
+.log-list li{display:grid;gap:3px;padding:8px 0}
+.log-list li b{color:#f5edf3}
+.log-compare{display:flex;justify-content:space-between;gap:12px;padding:5px 0;font-variant-numeric:tabular-nums}
+.log-compare span{flex-shrink:0}
+.log-compare b{text-align:right}
+.cal-day.partial,.week-day-circle.partial{background:repeating-linear-gradient(130deg,#602138 0 5px,#3e2631 5px 10px);color:#fff;border:1px solid #d4628a}
+.v2-stat b{white-space:normal;overflow-wrap:anywhere}
+#week-summary{min-width:86px}
+.rest-pill{display:flex;justify-content:space-between;gap:8px;margin:8px 0 14px}
+#rest-placeholder{position:sticky;top:0;z-index:4}
+.rest-pill button{min-height:30px}
+#resume-session button{margin-top:14px}
+@media (prefers-reduced-motion:no-preference){
+ .lift-left{transform-origin:141px 66px;animation:arm-raise 2.8s ease-in-out infinite}
+ .lift-right{transform-origin:183px 66px;animation:arm-raise-r 2.8s ease-in-out infinite}
+ .rope-hop{animation:hop .85s ease-in-out infinite}
+ .rope-loop{transform-origin:162px 92px;animation:loop .85s linear infinite}
+}
+@keyframes arm-raise{0%,100%{transform:rotate(-78deg)}50%{transform:rotate(0)}}
+@keyframes arm-raise-r{0%,100%{transform:rotate(78deg)}50%{transform:rotate(0)}}
+@keyframes hop{0%,100%{transform:translateY(-8px)}50%{transform:translateY(4px)}}
+@keyframes loop{0%,100%{transform:scaleY(1.05)}50%{transform:scaleY(-1.07)}}
+@media(max-width:375px){.choice{font-size:.813rem}.main-scroll{padding-inline:14px}.sheet{padding-inline:13px}.plan-card{gap:9px;padding:14px 10px}.header-orbit>span{font-size:.68rem}.set-row{gap:6px;padding:8px}.v2-stat b{font-size:.92rem}}
+.rope-clock .readiness{font-size:.875rem;text-align:left;color:#e3dce2}
+
+.lower-trend{padding:12px 14px;margin:12px 0 6px;border-radius:14px;background:rgba(245,73,125,.09);color:#ffd2df;font-size:14px;font-weight:600;line-height:1.55;font-variant-numeric:tabular-nums}
+#v2-progress-form .v2-form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+#v2-progress-form .field-group{min-width:0;display:flex;flex-direction:column;justify-content:space-between}
+#v2-progress-form .field{min-width:0;width:100%;box-sizing:border-box}
+#v2-progress-form .fold{margin:0 0 12px}

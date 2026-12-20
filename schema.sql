@@ -1,6 +1,6 @@
 CREATE TABLE IF NOT EXISTS users (
   user_id TEXT PRIMARY KEY,
-  first_name TEXT NOT NULL DEFAULT 'Глеб',
+  first_name TEXT NOT NULL DEFAULT 'Спортсмен',
   chat_id TEXT,
   timezone TEXT NOT NULL DEFAULT 'Europe/Moscow',
   reminder_enabled INTEGER NOT NULL DEFAULT 0,
@@ -32,6 +32,12 @@ CREATE TABLE IF NOT EXISTS waists (
   cm REAL NOT NULL,
   PRIMARY KEY(user_id, date)
 );
+CREATE TABLE IF NOT EXISTS lower_abdomen (
+  user_id TEXT NOT NULL,
+  date TEXT NOT NULL,
+  cm REAL NOT NULL,
+  PRIMARY KEY(user_id, date)
+);
 CREATE TABLE IF NOT EXISTS progress_photos (
   id TEXT PRIMARY KEY,
   user_id TEXT NOT NULL,
@@ -40,3 +46,8 @@ CREATE TABLE IF NOT EXISTS progress_photos (
   created_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_progress_photos_user ON progress_photos(user_id, date DESC);
+
+CREATE TABLE IF NOT EXISTS progress_metrics (
+ user_id TEXT NOT NULL, date TEXT NOT NULL, metric TEXT NOT NULL, value REAL NOT NULL,
+ PRIMARY KEY(user_id, date, metric)
+);
