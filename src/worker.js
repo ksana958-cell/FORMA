@@ -51,7 +51,7 @@ async function onTelegram(request,env){
 }
 async function handleApi(request,env){
  const path=new URL(request.url).pathname,method=request.method.toUpperCase();
- if(path==='/api/health')return json({ok:true,version:'2.9.0',telegramConfigured:!!env.BOT_TOKEN,databaseConfigured:!!env.DB});
+ if(path==='/api/health')return json({ok:true,version:'2.10.0',telegramConfigured:!!env.BOT_TOKEN,databaseConfigured:!!env.DB});
  const user=await authUser(request,env);if(!env.DB)return fail('База данных SQLite не подключена',503);
  await ensureUser(env,user);const uid=user.id;
  if(path==='/api/bootstrap'&&method==='GET'){
@@ -78,11 +78,11 @@ async function handleApi(request,env){
    ['cm','waists','cm',40,200],
    ['lowerCm','lower_abdomen','cm',40,200],
    ['chest',null,null,40,220],['arm',null,null,10,90],
-   ['maxPush',null,null,0,500],['height',null,null,100,250]
+   ['maxPull',null,null,0,100],['maxPush',null,null,0,500],['height',null,null,100,250]
   ].filter(([key])=>b[key]!==undefined);
   if(!metrics.length)return fail('Укажи хотя бы один замер');
   if(metrics.some(([key,,,min,max])=>!Number.isFinite(+b[key])||+b[key]<min||+b[key]>max))return fail('Проверь значения замеров');
-  if(b.maxPush!==undefined&&!Number.isInteger(+b.maxPush))return fail('Укажи целое число повторов');
+  if(['maxPull','maxPush'].some(k=>b[k]!==undefined&&!Number.isInteger(+b[k])))return fail('Укажи целое число повторов');
   for(const [key,table,column] of metrics){
    if(!table){
     await env.DB.prepare('INSERT INTO progress_metrics(user_id,date,metric,value) VALUES(?,?,?,?) ON CONFLICT(user_id,date,metric) DO UPDATE SET value=excluded.value').bind(uid,b.date,key,+b[key]).run();

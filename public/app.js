@@ -86,6 +86,7 @@ function startSession(id,replace=false){
  }
  const mode=needsEasyStart()?'easy':'standard';
  state.session={id:crypto.randomUUID(),day_id:id,date:today,started_at:Date.now(),program_version:window.FORMA_PROGRAM_VERSION,mode,pauseReps:mode==='standard',cardio:'walk',level:'start',warmup_done:false,exercises:buildSessionRows(plan,mode)};
+ if(plan.split==='upper'){state.session.bar=mode==='standard'?'pull':'off';configure(state.session);}
  state.sessionIndex=0;if(replace)localStorage.removeItem('forma-active-session');renderBriefing();
 }
 const rope=window.FORMA_ROPE;
@@ -115,6 +116,13 @@ function configure(s){
  const short=s.mode==='short';
  let rows=buildSessionRows(plan,s.mode,s.pauseReps).filter(row=>!isAerobic(row));
  if(short)rows=rows.filter(row=>plan.shortKeys.includes(row.key));
+ if(plan.split==='upper'&&['pull','bandPull'].includes(s.bar)){
+  const key=s.bar, ex=EX[key],n=s.mode==='standard'?3:2;
+  const row=rows.find(r=>r.key==='oneRow');
+  if(short)rows=rows.filter(r=>r!==row);
+  else if(row)row.sets=row.sets.slice(0,s.mode==='standard'?2:1);
+  rows.unshift({key,target_reps:ex.reps,rest:120,sets:Array.from({length:n},()=>({reps:key==='pull'?1:4,weight:0,done:false}))});
+ }
  if(s.cardio==='walk')rows.push(buildSessionRows(plan,short?'easy':s.mode).at(-1));
  if(s.cardio==='rope' && plan.split==='upper' && !short){
   const level=s.level==='steady'?'steady':'start';
@@ -131,7 +139,7 @@ function renderBriefing(){
  const choices=[['walk','Дорожка'],['none','Без кардио']];
  if(upper&&!short)choices.splice(1,0,['rope','Скакалка']);
  const jumping=s.cardio==='rope';
- const guide=upper?['3 минуты спокойной ходьбы.','По 8–10 кругов плечами и сведений лопаток. Затем несколько отжиманий от стены.','Перед жимом и тягой сделай по лёгкому подходу.']:['3 минуты спокойной ходьбы.','Без веса сделай по 6–8 приседаний и отведений таза назад в комфортной амплитуде.','Разомнись с лёгким весом перед первым упражнением и румынской тягой.'];
+ const guide=upper?['3 минуты спокойной ходьбы.','По 8–10 кругов плечами и сведений лопаток. Затем несколько отжиманий от стены.','Разомни плечи. Перед турником сделай 3–5 лёгких движений лопатками с опорой ног, перед жимом и тягой — лёгкий подход.']:['3 минуты спокойной ходьбы.','Без веса сделай по 6–8 приседаний и отведений таза назад в комфортной амплитуде.','Разомнись с лёгким весом перед первым упражнением и румынской тягой.'];
  const count=s.exercises.filter(x=>!isAerobic(x)).reduce((n,r)=>n+r.sets.length,0);
  const minutes=jumping?rope.position(s.level,0).total/60:s.exercises.find(isAerobic)?.sets[0].reps||0;
  const duration=short?'25–35':easy?(upper?'30–40':'22–30'):(upper?'45–60':'28–38');
@@ -142,6 +150,9 @@ function renderBriefing(){
  ${upper&&!short?`<div class="overline">Отжимания</div>
  ${options('push-style',[['plain','Обычные'],['pause','С паузой']],s.exercises.some(r=>r.key==='pushPause')?'pause':'plain')}
  <p class="plan-help">${s.exercises.some(r=>r.key==='pushPause')?'3 секунды вниз, пауза 1–2 секунды, затем вверх. Оставь 2–3 повтора в запасе.':'Сохраняй полную амплитуду. При необходимости подними опору для рук.'}</p>`:''}
+ ${upper?`<div class="overline">Турник · цель 10 подряд</div>
+ ${options('bar',[['pull','Прямой хват'],['bandPull','С петлёй'],['off','Без турника']],s.bar||'off')}
+ <p class="plan-help">${s.bar==='pull'?'Начни с одного чистого повтора за подход. Оставляй хотя бы один в запасе.':s.bar==='bandPull'?'Подбери помощь на 4–6 плавных повторов с запасом.':'В плане остаётся тяга гантели.'}</p>`:''}
  <div class="overline">После силовой</div>
  ${options('cardio',choices,s.cardio)}
  ${jumping?`<section class="rope-setup"><b>Прыжки на двух ногах</b>
@@ -159,6 +170,7 @@ function programGuide(){
  openModal(`${modalHead('Как тренироваться')}
  <div class="coach-box"><div class="coach-title">Пн / Вт / Чт / Пт</div><p>Пн и Чт — верх тела, Вт и Пт — ноги и корпус. Между блоками — отдых. Не догоняй пропущенные дни двойной нагрузкой.</p></div>
  <h3>Выбери объём</h3><p>Первые четыре силовых дня — лёгкие. Полный объём подходит, если к следующей тренировке восстановился. В коротком варианте четыре упражнения по два подхода. В неделю выступлений снизь объём и пропусти прыжки.</p>
+ <h3>Турник · цель 10 подряд</h3><p>Пн и Чт после разминки. В полном режиме начни с 1 + 1 + 1, отдыхай 2–3 минуты. Когда два занятия подряд остаётся запас хотя бы в один повтор в каждом подходе, добавь один повтор всего: 2 + 1 + 1, затем 2 + 2 + 1. Не добирай через рывки. Раз в четыре недели вместо обычного блока проверь один чистый подход и внеси максимум в «Прогресс». Петля — отдельный вариант.</p>
  <h3>Как прибавлять</h3><p>Оставляй 2–3 повтора в запасе. Добавляй по одному повтору. Дважды подряд достиг верхней границы во всех подходах с одинаковым весом и хорошей техникой? Возьми следующий доступный вес и вернись к нижней границе. На 15 кг можно добавить паузу в трудной точке или замедлить опускание.</p>
  <p>На жимы, тяги и ноги выделяй 90–120 секунд отдыха, при необходимости до 3 минут. На руки, разведения и корпус — 60–90 секунд. Если два раза подряд результат падает, попробуй лёгкую неделю.</p>
  <h3>Талия и корпус</h3><p>Во вторник — «мёртвый жук» для стабилизации, в пятницу — обратные скручивания для контроля таза. Они укрепляют пресс, но не убирают жир точечно. Сравнивай окружности раз в неделю в «Прогрессе» и следи, сохраняется ли сила.</p>
@@ -230,14 +242,16 @@ document.addEventListener('click',async e=>{
  if(e.target.closest('[data-program-guide]')){programGuide();return;}
  if(e.target.closest('[data-resume-session]')){resumeSession();return;}
  const replace=e.target.closest('[data-replace-session]');if(replace){startSession(replace.dataset.replaceSession,true);return;}
- const option=e.target.closest('[data-push-style],[data-session-mode],[data-cardio],[data-rope-level],[data-ready]');
+ const option=e.target.closest('[data-bar],[data-push-style],[data-session-mode],[data-cardio],[data-rope-level],[data-ready]');
  if(option&&state.session?.warmup_done===false){
   const s=state.session, d=option.dataset;
   if(['easy','standard','short'].includes(d.sessionMode)){
    const wasShort=s.mode==='short';
+   if(!s.barChosen&&PLANS[s.day_id].split==='upper')s.bar=d.sessionMode==='standard'?'pull':'off';
    if(s.mode!==d.sessionMode)s.pauseReps=d.sessionMode==='standard';
    s.mode=d.sessionMode;
    if(s.mode==='short'||wasShort){s.cardio=s.mode==='short'?'none':'walk';s.ready=false;s.level='start';}
+  }else if(['pull','bandPull','off'].includes(d.bar)&&PLANS[s.day_id].split==='upper'){s.bar=d.bar;s.barChosen=true;
   }else if(['plain','pause'].includes(d.pushStyle)){s.pauseReps=d.pushStyle==='pause';
   }else if(['walk','none','rope'].includes(d.cardio)){
    if(d.cardio==='rope'&&(PLANS[s.day_id].split!=='upper'||s.mode==='short'))return;

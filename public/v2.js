@@ -47,11 +47,15 @@ function strengthHistory(){
 window.addEventListener('forma:workouts-rendered',renderMini);
 const indicators=[
  ['chest','Грудь, см',40,220],['arm','Бицепс в напряжении, см',10,90],
- ['maxPush','Максимум обычных отжиманий',0,500],['height','Рост, см',100,250]
+ ['maxPull','Подтягивания без помощи',0,100],['maxPush','Максимум обычных отжиманий',0,500],['height','Рост, см',100,250]
 ];
 function metricFields(){
  return indicators.map(([key,label,min,max])=>`<label class="field-group"><span class="label">${label}</span>
- <input class="field" name="${key}" type="number" step="${key==='maxPush'?1:0.1}" min="${min}" max="${max}" inputmode="${key==='maxPush'?'numeric':'decimal'}"></label>`).join('');
+ <input class="field" name="${key}" type="number" step="${['maxPull','maxPush'].includes(key)?1:0.1}" min="${min}" max="${max}" inputmode="${['maxPull','maxPush'].includes(key)?'numeric':'decimal'}"></label>`).join('');
+}
+function pullGoal(){
+ const best=Math.max(0,...extra.metrics.filter(r=>r.metric==='maxPull').map(r=>Number(r.value)));
+ return `<div class="lower-trend">Турник · ${best>=10?'цель достигнута!':'цель 10 подряд'}<br>${best?'Рекорд: '+best:'Внеси максимум за один подход'} · прямой хват без помощи</div>`;
 }
 function metricHistory(){
  return indicators.map(([key,label])=>{
@@ -65,12 +69,12 @@ function progressHTML(){const waists=[...extra.waists].sort((a,b)=>b.date.locale
  <form id="v2-progress-form"><div class="v2-form-grid"><div class="field-group"><label class="label">Дата</label><input type="date" name="date" value="${B.today}" max="${B.today}" required class="field"></div><div class="field-group"><label class="label">Вес, кг</label><input type="number" step="0.1" min="30" max="300" name="kg" value="" placeholder="кг" class="field"></div></div><div class="v2-form-grid">
  <label class="field-group"><span class="label">На уровне пупка, см</span><input type="number" step="0.1" min="40" max="200" name="cm" inputmode="decimal" placeholder="Талия" class="field"></label>
  <label class="field-group"><span class="label">На 3 см ниже, см</span><input type="number" step="0.1" min="40" max="200" name="lowerCm" inputmode="decimal" placeholder="Низ живота" class="field"></label></div>
- <details class="fold"><summary>Грудь, бицепс, отжимания и рост</summary>
+ <details class="fold"><summary>Подтягивания, отжимания и замеры</summary>
  <div class="v2-form-grid">${metricFields()}</div>
  <p class="plan-help">Измеряй одну и ту же руку до тренировки. Максимум обычных отжиманий записывай отдельно от рабочих подходов с паузой. Повторять тест каждую неделю не нужно.</p></details>
  <details class="fold"><summary>Как измерять раз в неделю</summary><p>Утром до завтрака, после туалета. Встань ровно, расслабь живот, измерь на спокойном выдохе. Держи ленту горизонтально, без натяжения кожи. 3 см ниже пупка — личная точка сравнения, а не медицинский норматив.</p><p>Можно заполнить только одно поле. Повторный ввод за ту же дату исправит этот замер. Оценивай изменения за несколько недель, а не за один день.</p></details>
  <button class="primary full" type="submit">Сохранить замер</button></form>
- ${metricHistory()}
+ ${pullGoal()}${metricHistory()}
  <div class="v2-chart-card"><strong>Низ живота · 3 см ниже пупка</strong>${chart(extra.lower,'cm','#ff679a')}</div>
  <div class="v2-chart-card"><strong>Масса тела</strong>${chart(weights,'kg','#f04982')}</div><div class="v2-chart-card"><strong>Талия · уровень пупка</strong>${chart(extra.waists,'cm','#d98cb1')}</div><div class="v2-chart-card"><strong>Силовой журнал</strong>${strengthHistory()}</div><div class="section-row"><h2>Фото формы</h2><span class="small-muted">Раз в 2 недели</span></div><div class="v2-photo-grid" id="v2-photos">${extra.photos.length?extra.photos.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(p=>`<div class="v2-photo"><img data-v2-photo="${e(p.id)}" alt="Фотография прогресса ${e(p.date)}"><small>${dName(p.date)}</small><button type="button" class="v2-photo-delete" data-v2-delete-photo="${e(p.id)}" aria-label="Удалить фотографию">×</button></div>`).join(''):'<p class="v2-text-note">Фото пока нет. Делай снимки в одинаковом освещении, если это комфортно.</p>'}</div><div class="field-group"><label class="label">Добавить фото формы</label><input type="file" accept="image/*" id="v2-photo-file" class="field"></div><p class="v2-text-note">${S.demo?'В демо фото хранятся в этом браузере.':'Фото доступны только владельцу.'}</p>`;}
 function showProgress(){B.openModal(progressHTML());hydratePhotos()}
@@ -81,7 +85,7 @@ async function saveMeasure(form){
  for(const [key,label,min,max] of indicators){
   const raw=String(fd.get(key)??'').trim().replace(',','.');
   if(!raw)continue;
-  if(!Number.isFinite(+raw)||+raw<min||+raw>max||(key==='maxPush'&&!Number.isInteger(+raw)))return B.toast('Проверь поле: '+label);
+  if(!Number.isFinite(+raw)||+raw<min||+raw>max||(['maxPull','maxPush'].includes(key)&&!Number.isInteger(+raw)))return B.toast('Проверь поле: '+label);
   payload[key]=+raw;
   additions.push({date,metric:key,value:+raw});
  }
@@ -113,6 +117,10 @@ function coachHint(key,sets,targetReps){const eX=window.FORMA_EXERCISES[key];if(
  const sessions=S.workouts.filter(w=>w.exercises?.some(a=>a.key===key&&a.sets?.some(x=>x.done))).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,2);
  let tip='Выбери нагрузку, при которой остаётся 2–3 чистых повтора в запасе. Вначале важны уверенное движение и восстановление.';
  let lastLine='';
+ if(key==='pull'||key==='bandPull'){
+  const last=sessions[0]?.exercises.find(r=>r.key===key)?.sets.filter(t=>t.done).map(t=>t.reps).join(' + ');
+  return `<div class="v2-indicator">${last?'Прошлый раз: '+e(last)+'. ':''}${key==='bandPull'?'Помощь не идёт в рекорд. Когда все подходы по 6 даются с запасом, попробуй меньшую помощь.':'Начни с одиночных повторов. После двух уверенных занятий с запасом добавь один повтор в один подход. Укажи фактическое число в каждой строке.'}</div>`;
+ }
  if(sessions.length){
   const records=sessions.map(w=>w.exercises.find(x=>x.key===key)),range=targetReps||eX.reps;
   const upper=Number(range.match(/\d+[–-](\d+)/)?.[1]||range.match(/\d+/)?.[0]||15),low=Number(range.match(/\d+/)?.[0]||8);

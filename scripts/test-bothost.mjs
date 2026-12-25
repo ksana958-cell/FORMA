@@ -49,7 +49,7 @@ for(const legacy of [false,true]){
    db.close();
   }
   await boot();
-  const health=await api('/api/health');assert.equal(health.body.version,'2.9.0');assert(!('aiProvider' in health.body));
+  const health=await api('/api/health');assert.equal(health.body.version,'2.10.0');assert(!('aiProvider' in health.body));
   const home=await fetch(origin+'/');assert.equal(home.status,200);const markup=await home.text();assert(!markup.includes('food-screen'));assert(!markup.includes('meal-plan.js'));assert.equal((markup.match(/class="tab(?: active)?"/g)||[]).length,3);
   assert.equal((await fetch(origin+'/styles.css')).status,200);
   if(!legacy){
@@ -85,7 +85,7 @@ for(const legacy of [false,true]){
   assert.equal((await api('/api/settings',{method:'POST',body:{reminder_time:'24:00'}})).status,400);
   ok(await api('/api/settings',{method:'POST',body:{reminder_enabled:true,reminder_time:'18:30',timezone:'Europe/Moscow'}}));
   ok(await api('/api/measurements',{method:'POST',body:{date:'2026-10-17',kg:82.8,cm:89}}));
-  ok(await api('/api/measurements',{method:'POST',body:{date:'2026-10-17',lowerCm:92,chest:98,arm:33.5,maxPush:28,height:179}}));
+  ok(await api('/api/measurements',{method:'POST',body:{date:'2026-10-17',lowerCm:92,chest:98,arm:33.5,maxPull:4,maxPush:28,height:179}}));
   ok(await api('/api/measurements',{method:'POST',body:{date:'2026-10-17',lowerCm:91.5,arm:34}}));
   assert.equal((await api('/api/measurements',{method:'POST',body:{date:'2026-10-17',cm:88,lowerCm:3}})).status,400);
   for(const [day,date] of [['mon','2026-10-12'],['tue','2026-10-13'],['thu','2026-10-15'],['fri','2026-10-16']]){
@@ -108,8 +108,8 @@ for(const legacy of [false,true]){
   if(legacy)assert(after.body.workouts.some(w=>w.id==='legacy-workout'&&w.day_id==='wed'));
   for(const day of ['mon','tue','thu','fri'])assert(after.body.workouts.some(w=>w.day_id===day));
   const afterExtra=await api('/api/v2/bootstrap');assert.equal(afterExtra.body.waists.length,initialCount+1);assert.equal(afterExtra.body.photos[0].id,pid);
-  assert.equal(afterExtra.body.metrics.length,4);
-  assert.deepEqual(Object.fromEntries(afterExtra.body.metrics.map(r=>[r.metric,r.value])),{chest:98,arm:34,maxPush:28,height:179});
+  assert.equal(afterExtra.body.metrics.length,5);
+  assert.deepEqual(Object.fromEntries(afterExtra.body.metrics.map(r=>[r.metric,r.value])),{chest:98,arm:34,maxPull:4,maxPush:28,height:179});
   assert.deepEqual(afterExtra.body.lower,[{date:'2026-10-17',cm:91.5}]);
   ok(await api('/api/progress-photos/'+pid,{method:'DELETE'}));assert.equal((await api('/api/progress-photos/'+pid)).status,404);
   await shutdown();
