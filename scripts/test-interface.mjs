@@ -69,6 +69,11 @@ for(const [id,plan] of Object.entries(plans)){
  assert.equal(B.state.session.exercises.at(-1).sets[0].reps,8);
  await click({sessionMode:'standard'});
  if(plan.split==='upper'){
+  assert.equal(B.state.session.exercises[0].key,'pull');
+  assert.equal(B.state.session.exercises[0].sets.length,3);
+  assert.equal(B.state.session.exercises.find(r=>r.key==='oneRow').sets.length,2);
+  await click({bar:'bandPull'});assert.equal(B.state.session.exercises[0].key,'bandPull');
+  await click({bar:'off'});
   const press=()=>B.state.session.exercises.find(r=>r.key.startsWith('push'));
   assert.equal(press().key,'pushPause');assert.equal(press().sets.length,2);
   await click({pushStyle:'plain'});assert.equal(press().key,'pushUp');
@@ -219,3 +224,11 @@ await baseline.click({v2Progress:''});
 const page=baseline.nodes.get('#overlay-root').innerHTML;
 assert(page.includes('Бицепс в напряжении, см · 34')&&page.includes('Грудь, см · 98')&&page.includes('Максимум обычных отжиманий · 28'));
 assert.equal(JSON.parse(memory.get('forma-demo-v2')).metrics.length,4);
+
+await fresh.submit('v2-progress-form',{date:'2026-10-18',maxPull:'4'});
+const goal=load();await goal.click({v2Progress:''});assert(goal.nodes.get('#overlay-root').innerHTML.includes('Рекорд: 4'));
+await goal.click({start:'mon'});await goal.click({bar:'pull'});await goal.click({sessionMode:'short'});
+const block=goal.context.FORMA_BRIDGE.state.session;
+assert.equal(block.exercises.length,4);assert.equal(block.exercises[0].key,'pull');
+await goal.click({warmupDone:''});await goal.click({markSet:'0'});assert(block.exercises[0].sets[0].done);
+assert(goal.nodes.get('#rest-placeholder').innerHTML.includes('2:00'));
