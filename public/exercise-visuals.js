@@ -2,10 +2,15 @@
    НЕ являются биомеханически точным видеоинструктажем. Используются как резерв, если демонстрация недоступна. */
 (() => {
 'use strict';
-const category={pull:'bar',bandPull:'bar',reverseCrunch:'crunch',lateralRaise:'raise',rearFly:'fly',rope:'rope',pushUp:'push',calfRaise:'calf',gluteBridge:'bridge',pushElevated:'pushElev',pushPause:'push',splitSquat:'split',reverseLunge:'lunge',goblet:'squat',oneRow:'row',bentRow:'row',rdl:'hinge',floorPress:'floor',squeezePress:'floor',skullCrusher:'triFloor',curl:'curl',hammer:'curl',concentration:'curlSeated',reverseCurl:'curl',tricepsOH:'tri',shoulderPress:'up',deadBug:'bug',treadmill:'walk'};
+const category={plank:'plank',sidePlank:'side',farmerHold:'hold',inclinePress:'incline',ringRow:'rings',pull:'bar',bandPull:'bar',reverseCrunch:'crunch',lateralRaise:'raise',rearFly:'fly',rope:'rope',pushUp:'push',calfRaise:'calf',gluteBridge:'bridge',pushElevated:'pushElev',pushPause:'push',splitSquat:'split',reverseLunge:'lunge',goblet:'squat',oneRow:'row',bentRow:'row',rdl:'hinge',floorPress:'floor',squeezePress:'floor',skullCrusher:'triFloor',curl:'curl',hammer:'curl',concentration:'curlSeated',reverseCurl:'curl',tricepsOH:'tri',shoulderPress:'up',deadBug:'bug',treadmill:'walk'};
 const line=(a,b,c,d)=>`<line x1="${a}" y1="${b}" x2="${c}" y2="${d}"/>`;
 const head=(x,y)=>`<circle cx="${x}" cy="${y}" r="13"/>`;
 const motion={
+ plank:`${head(56,99)}<path d="M82 100L259 144L272 160M83 100L73 160H28M20 165H300" />`,
+ side:`${head(71,86)}<path d="M90 95L263 151M94 97L84 155H49M94 97L128 64L150 110M20 160H300"/>`,
+ hold:`${head(163,28)}<path d="M163 48V115L142 182M163 115L184 182M122 117L134 55H192L204 117"/><path stroke-width="14" d="M105 120H138M188 120H221"/>`,
+ incline:`${head(62,95)}<path d="M78 104L170 154H229L256 184M99 118L105 38M84 34H128M41 101L152 169H216"/>`,
+ rings:`${head(90,79)}<path d="M104 90L250 175M120 100L172 78V13M158 77a14 14 0 1 1 28 0a14 14 0 1 1-28 0"/>`,
  bar:`<path d="M22 44H138M187 44H303"/>${head(80,87)}${head(245,24)}
  <path d="M43 44L64 105H96L117 44M80 105V145L60 184M80 145L100 184M208 44L200 83L226 52H264L290 83L282 44M245 52V100L223 140L229 177M245 100L267 140L261 177"/>
  <path stroke="#ff6195" d="M161 128V69L150 83M161 69L172 83"/>`,
@@ -47,7 +52,7 @@ const motion={
 const escape=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const safeUrl=value=>typeof value==='string'&&(/^(?:\/media\/|https:\/\/)/.test(value)||/^data:(?:image\/(?:gif|png|jpeg|webp)|video\/(?:mp4|webm));base64,/.test(value))?value:'';
 const pausedGIFs=new Map();
-const reducedMotion=()=>!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+const reducedMotion=()=>window.FORMA_BRIDGE?.state.user.prefs?.quiet||!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const isPaused=key=>pausedGIFs.has(key)?pausedGIFs.get(key):reducedMotion();
 function assetFor(key){
  const legacy=window.FORMA_VIDEO_MAP?.[key];
@@ -55,7 +60,7 @@ function assetFor(key){
  if(!asset||!safeUrl(asset.src))return null;
  return {...asset,src:safeUrl(asset.src),poster:safeUrl(asset.poster)};
 }
-function graphicFor(key){const mode=category[key]||'curl';return `<div class="motion-card"><div class="motion-label"><span class="motion-pulse"></span> ${mode==='fly'?'Наклон сбоку · разведение спереди':['calf','bridge','crunch','bar'].includes(mode)?'Схема положения и движения':'Схематичная анимация движения'}</div><svg aria-label="Схема направления движения" role="img" viewBox="0 0 325 205" class="motion-svg ${mode}" xmlns="http://www.w3.org/2000/svg"><g fill="none" stroke="#f1a7bd" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">${motion[mode]}</g></svg><small>Показывает принцип движения, не точную технику. Читай подсказки ниже.</small></div>`;}
+function graphicFor(key){const mode=category[key]||'curl';return `<div class="motion-card"><div class="motion-label"><span class="motion-pulse"></span> ${mode==='fly'?'Наклон сбоку · разведение спереди':['calf','bridge','crunch','bar','side','hold','plank','rings','incline'].includes(mode)?'Схема положения и движения':'Схематичная анимация движения'}</div><svg aria-label="Схема направления движения" role="img" viewBox="0 0 325 205" class="motion-svg ${mode}" xmlns="http://www.w3.org/2000/svg"><g fill="none" stroke="#f1a7bd" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">${motion[mode]}</g></svg><small>Показывает принцип движения, не точную технику. Читай подсказки ниже.</small></div>`;}
 function render(key){
  const asset=assetFor(key);if(!asset)return graphicFor(key);
  const name=window.FORMA_EXERCISES?.[key]?.name||'Упражнение',gif=asset.type==='gif',paused=gif&&asset.poster&&isPaused(key);

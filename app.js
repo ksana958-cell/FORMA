@@ -15,10 +15,21 @@ const envToken = process.env.BOT_TOKEN?.trim() || '';
 const APP_URL = (process.env.PUBLIC_BASE_URL || '').trim().replace(/\/+$/, '');
 const WEBHOOK_SECRET = (process.env.WEBHOOK_SECRET || '').trim();
 
+if(DATA_DIR===PUBLIC||DATA_DIR.startsWith(PUBLIC+sep))throw Error('DATA_DIR must be outside public/');
 mkdirSync(DATA_DIR, { recursive: true });
 const database = new DatabaseSync(join(DATA_DIR, 'forma.sqlite'), { timeout: 5000 });
 database.exec('PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;');
 database.exec(readFileSync(join(ROOT,'schema.sql'), 'utf8'));
+
+// Additive migration. Preserve legacy rows and the original JSON format.
+for(const [table,column,decl] of [
+  ['users','prefs',"TEXT NOT NULL DEFAULT '{}'"],
+  ['workouts','context',"TEXT NOT NULL DEFAULT '{}'"],
+  ['progress_photos','angle',"TEXT NOT NULL DEFAULT 'other'"]
+]){
+  if(!database.prepare('PRAGMA table_info('+table+')').all().some(row=>row.name===column))
+    database.exec('ALTER TABLE '+table+' ADD COLUMN '+column+' '+decl);
+}
 
 // D1-style adapter to keep all existing API endpoints and validation intact.
 const DB = { prepare(sql) { return {

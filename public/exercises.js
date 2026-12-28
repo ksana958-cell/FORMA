@@ -50,18 +50,26 @@ window.FORMA_EXERCISES = {
   },
   treadmill: {name:'Дорожка после силовой', muscle:'Быстрая ходьба · спокойное завершение', group:'КАРДИО', icon:'⇢', type:'cardio', weight:0, sets:1, reps:'минут', rest:0, source:'https://www.cdc.gov/physical-activity-basics/measuring/index.html', steps:['Первые 2 минуты иди спокойно; они входят в указанное время.','В середине немного ускорься: дыхание чаще, но ты ещё можешь говорить предложениями. Скорость подбирай по самочувствию.','Бежать необязательно. После дня ног выбирай ходьбу; в уставший день снизь темп и сократи дорожку до 5–8 минут.','Последние 2 минуты замедлись. Отметь фактически пройденные минуты, включая спокойное начало и конец.'], good:'Прикрепи страховочный ключ, если он предусмотрен; не добавляй скорость ценой устойчивого шага.', bad:'Не спрыгивай с движущегося полотна и не превращай завершение тренировки в спринт.', breath:'Ровное дыхание; если можешь произнести лишь несколько слов, сбавь темп.'}
 };
-window.FORMA_PROGRAM_VERSION = 'upper-lower-5';
-window.FORMA_PLANS = {
- mon:{id:'mon',weekday:1,short:'Понедельник',split:'upper',name:'Верх A · грудь и руки',focus:'Грудь · спина · плечи · предплечья',duration:'55–70',cardio:10,
-  exercises:['floorPress','oneRow','pushUp','lateralRaise','curl','tricepsOH','reverseCurl','treadmill'],
-  shortKeys:['floorPress','oneRow','curl','tricepsOH'],prescriptions:{oneRow:{sets:4},curl:{sets:2},reverseCurl:{reps:'12–15'}}},
- tue:{id:'tue',weekday:2,short:'Вторник',split:'lower',name:'Низ A · приседания',focus:'Ноги · ягодицы · икры · корпус',duration:'40–50',cardio:12,
-  exercises:['goblet','rdl','calfRaise','deadBug','treadmill'],shortKeys:['goblet','rdl','calfRaise','deadBug'],
-  prescriptions:{goblet:{sets:3,reps:'10–15',rest:120},deadBug:{reps:'8–12 / сторона'}}},
- thu:{id:'thu',weekday:4,short:'Четверг',split:'upper',name:'Верх B · спина и плечи',focus:'Спина · грудь · плечи · руки',duration:'55–70',cardio:10,
-  exercises:['oneRow','floorPress','shoulderPress','pushUp','rearFly','hammer','skullCrusher','treadmill'],
-  shortKeys:['oneRow','floorPress','shoulderPress','hammer'],prescriptions:{oneRow:{sets:3},hammer:{sets:3}}},
- fri:{id:'fri',weekday:5,short:'Пятница',split:'lower',name:'Низ B · ноги и пресс',focus:'Выпады · ягодицы · корпус',duration:'40–50',cardio:12,
-  exercises:['reverseLunge','rdl','gluteBridge','reverseCrunch','treadmill'],shortKeys:['reverseLunge','rdl','gluteBridge','reverseCrunch'],
-  prescriptions:{reverseLunge:{sets:3,reps:'8–12 / нога',rest:120},rdl:{sets:2}}}
+Object.assign(window.FORMA_EXERCISES,{
+ sidePlank:{name:'Боковая планка',muscle:'Косые мышцы живота · корпус',type:'body',sets:2,reps:'25–45 с / сторона',seconds:true,rest:60,steps:['Ляг на бок, локоть под плечом.','Подними таз, выстрой корпус в линию.','Повтори на другую сторону. Начни с опоры на колени, если нужно.'],good:'Держи таз прямо.',bad:'Не провисай в плече.',breath:'Дыши ровно.'},
+ plank:{name:'Планка на предплечьях',muscle:'Корпус · плечевой пояс',type:'body',sets:2,reps:'30–60 с',seconds:true,rest:60,steps:['Локти под плечами, опора на носки.','Слегка напряги пресс и ягодицы.','Закончи, когда теряешь прямую линию.'],good:'Смотри в пол.',bad:'Не прогибай поясницу.',breath:'Не задерживай дыхание.'},
+ farmerHold:{name:'Удержание гантелей',muscle:'Предплечья · хват',type:'dumbbell',sets:2,reps:'30–45 с',seconds:true,rest:75,steps:['Подними гантели, сгибая колени и отводя таз назад.','Выпрямись, руки по бокам, кисти прямые.','Опусти вес до того, как ослабнет хват.'],good:'Оба плеча на одном уровне.',bad:'Не отклоняйся назад.',breath:'Ровное дыхание.'},
+ inclinePress:{name:'Жим на наклонной скамье',muscle:'Верх груди · трицепс',type:'dumbbell',sets:3,reps:'8–15',rest:120,steps:['Зафиксируй спинку на 20–30°, стопы на полу.','Сведи лопатки. Опускай гантели по сторонам груди.','Выжми вверх без удара гантелей.'],good:'Держи предплечья вертикально.',bad:'Не разводи локти под прямым углом.',breath:'Выдох при жиме.'},
+ ringRow:{name:'Тяга на кольцах',muscle:'Спина · бицепс',type:'body',sets:2,reps:'8–15',rest:100,steps:['Проверь крепления, возьми кольца и отклонись с опорой на стопы.','Подтяни грудь к кольцам, локти назад.','Плавно выпрями руки. Чем вертикальнее корпус, тем легче.'],good:'Корпус прямой.',bad:'Не запрокидывай голову.',breath:'Выдох на тяге.'}
+});
+window.FORMA_PROGRAM_VERSION='athletic-3';
+const upperTargets={floorPress:{reps:'8–15'},oneRow:{reps:'10–15 / рука'},lateralRaise:{reps:'12–20'}};
+window.FORMA_PLANS={
+ mon:{id:'mon',weekday:1,short:'Понедельник',split:'upper',name:'Верх A · грудь и руки',focus:'Турник · грудь · спина · плечи · руки',duration:'55–70',cardio:10,
+  exercises:['floorPress','oneRow','pushUp','lateralRaise','curl','tricepsOH','treadmill'],
+  shortKeys:['floorPress','oneRow','curl','tricepsOH'],prescriptions:{...upperTargets,lateralRaise:{sets:3,reps:'12–20'},curl:{sets:2,reps:'8–15'}}},
+ tue:{id:'tue',weekday:2,short:'Вторник',split:'lower',name:'Низ A · ноги и корпус',focus:'Приседания · задняя поверхность бедра · пресс',duration:'40–55',cardio:10,
+  exercises:['goblet','rdl','calfRaise','deadBug','reverseCrunch','sidePlank','treadmill'],shortKeys:['goblet','rdl','calfRaise','deadBug'],
+  prescriptions:{goblet:{sets:3,reps:'10–15',rest:120},deadBug:{reps:'8–12 / сторона'},reverseCrunch:{sets:3}}},
+ thu:{id:'thu',weekday:4,short:'Четверг',split:'upper',name:'Верх B · спина и плечи',focus:'Турник · дельты · грудь · руки',duration:'60–75',cardio:10,
+  exercises:['shoulderPress','oneRow','floorPress','pushUp','lateralRaise','rearFly','hammer','skullCrusher','treadmill'],
+  shortKeys:['oneRow','floorPress','shoulderPress','hammer'],prescriptions:{...upperTargets,oneRow:{sets:2,reps:'10–15 / рука'}}},
+ fri:{id:'fri',weekday:5,short:'Пятница',split:'lower',name:'Низ B · ноги и хват',focus:'Выпады · ягодицы · пресс · предплечья',duration:'40–55',cardio:10,
+  exercises:['reverseLunge','rdl','gluteBridge','reverseCrunch','plank','reverseCurl','farmerHold','treadmill'],shortKeys:['reverseLunge','rdl','gluteBridge','reverseCrunch'],
+  prescriptions:{reverseLunge:{sets:3,reps:'8–12 / нога',rest:120},rdl:{sets:2},reverseCrunch:{sets:3}}}
 };

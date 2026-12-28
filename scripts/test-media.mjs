@@ -10,7 +10,7 @@ const c={document,matchMedia:()=>({matches:reduced})};c.window=c;vm.createContex
 for(const file of ['exercises.js','videos.js','exercise-visuals.js'])vm.runInContext(fs.readFileSync(path.join(root,'public',file),'utf8'),c,{filename:file});
 const assets=c.FORMA_MEDIA_MAP,V=c.FORMA_VISUALS;
 const movements=[...new Set(Object.values(c.FORMA_PLANS).flatMap(p=>p.exercises))].filter(key=>c.FORMA_EXERCISES[key].type!=='cardio');
-assert.equal(movements.length,18);
+assert.equal(movements.length,21);
 const keys=movements.filter(key=>assets[key]);
 for(const key of ['lateralRaise','rearFly','rope','reverseCrunch']) {
  assert(V.category[key] && V.render(key).includes('motion-svg '+V.category[key]));
@@ -43,7 +43,7 @@ toggle.events.click();assert.equal(img.src,assets.floorPress.src);assert.equal(t
 img.events.error();assert.equal(card.nodes['[data-media-content]'].hidden,true);assert.equal(card.nodes['[data-media-fallback]'].hidden,false);assert.equal(card.nodes['[data-media-error]'].hidden,false);
 reduced=true;assert(V.render('curl').includes('src="'+assets.curl.poster+'"'));assert(V.render('curl').includes('Воспроизвести GIF'));
 let pauses=0;videos=[{pause(){pauses++}}];V.stop();assert.equal(pauses,1);
-const index=fs.readFileSync(path.join(root,'public/index.html'),'utf8');assert(index.includes('/videos.js?v=2.10.0'));
+const index=fs.readFileSync(path.join(root,'public/index.html'),'utf8');assert(index.includes('/videos.js?v=3.0.0'));
 const preview=fs.readFileSync(path.join(root,'FORMA_preview.html'),'utf8');
 assert(!/<script\s+src=/.test(preview));assert(!/<link\s+rel="stylesheet"/.test(preview));
 const mediaScript=[...preview.matchAll(/<script>\s*([\s\S]*?)<\/script>/g)].map(m=>m[1]).find(s=>s.startsWith('window.FORMA_MEDIA_MAP ='));

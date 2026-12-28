@@ -22,13 +22,13 @@ async function embedMedia(src){
 let html = await read('public/index.html');
 // The portable preview uses browser-local data, without Telegram or remote fonts.
 html = html.replace(/\s*<script src="https:\/\/telegram\.org\/js\/telegram-web-app\.js(?:\?[^"]*)?"><\/script>/, '');
-for (const file of ['styles.css', 'v2.css', 'dark-theme.css']) {
+for (const file of ['styles.css', 'v2.css', 'dark-theme.css','athletic.css']) {
   const css = (await read('public/' + file)).replace(/@import\s+url\([^)]*\)\s*;/g, '');
   const tag = new RegExp('<link rel="stylesheet" href="/' + escaped(file) + '(?:\\?[^\"]*)?">');
   if (!tag.test(html)) throw new Error('Missing stylesheet: ' + file);
   html = html.replace(tag, () => `<style>\n${css}\n</style>`);
 }
-for (const file of ['exercises.js', 'videos.js', 'exercise-visuals.js','intervals.js', 'app.js', 'v2.js']) {
+for (const file of ['exercises.js', 'videos.js', 'exercise-visuals.js','intervals.js','athletic.js', 'app.js', 'v2.js']) {
   let js = await read('public/' + file);
   if(file==='videos.js'){
     const context={window:{}};runInNewContext(js,context,{timeout:1000});
