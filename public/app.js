@@ -103,14 +103,41 @@ function buildSessionRows(plan,mode,pause=true,w=weekOf(today),bar='off'){
  rows.push({key:'treadmill',rest:0,sets:[{reps:mode==='standard'?plan.cardio:8,weight:0,done:false}]});
  return rows;
 }
+const zones={calf:'Икры',ankle:'Голеностоп',thigh:'Бедро'};
+function ropeAllowed(s){
+ return PLANS[s.day_id]?.split==='upper'&&!['short','yuta'].includes(s.mode)&&
+  !s.check?.pain&&!s.check?.event&&!prefs().events[today]&&!Object.keys(zones).some(z=>s.check?.[z]);
+}
+function ropeLogs(){
+ return state.workouts.flatMap(h=>(h.exercises||[]).filter(r=>r.key==='rope'&&r.sets[0]?.done&&Number.isInteger(r.jumps)).map(r=>({date:h.date,jumps:r.jumps,test:r.level==='test'})));
+}
+function testWeek(w){
+ return [4,8,12].includes(w)&&!ropeLogs().some(r=>r.test&&r.date<=today&&A.add(r.date,28)>today);
+}
+function ropeSummary(w){
+ const logs=ropeLogs().filter(r=>r.date<=today),monday=A.add(today,-((parseISO(today).getDay()+6)%7));
+ const sum=since=>logs.filter(r=>r.date>=since).reduce((n,r)=>n+r.jumps,0);
+ const tests=logs.filter(r=>r.test).sort((a,b)=>b.date.localeCompare(a.date));
+ const best=Math.max(prefs().ropeBest||0,...tests.map(r=>r.jumps));
+ return `<details class="fold"><summary>Скакалка · статистика и тест</summary>
+ <div class="v2-nums">${[[monday,'С понедельника'],[today.slice(0,7),'За месяц'],['','За всё время']].map(([d,label])=>`<div class="v2-stat"><b>${sum(d)}</b><span>${label}</span></div>`).join('')}</div>
+ <p class="helper">Прыжки по введённым результатам. Двойной считается одним прыжком.</p>
+ <strong>Рекорд за минуту: ${best||'—'} · цель 220</strong>
+ <p class="plan-help">${tests.length?'Последний тест: '+formatDate(tests[0].date)+' · '+tests[0].jumps+'. ':''}Прошлый рекорд можно указать в настройках.</p>
+ <p class="plan-help">Тест на 4-й, 8-й и 12-й неделях, не чаще раза в 28 дней. В тренировке верха выбери «Скакалка» → «Тест 60 с» вместо интервалов.</p>
+ ${['mon','thu'].map(day=>{const level=rope.plan(day,w);return `<p><b>${PLANS[day].short} · ${rope.position(level,0).total/60} мин</b><br>${rope.description(level)}</p>`}).join('')}
+ <button class="small-outline full" data-detail="rope">Техника прыжков</button></details>`;
+}
 function configure(s){
  const plan=PLANS[s.day_id];
  s.week??=weekOf(today);
+ if(s.cardio==='rope'&&!ropeAllowed(s)){s.cardio='walk';s.ready=false;}
  if(s.mode==='yuta')s.cardio='none';
  const rows=buildSessionRows(plan,s.mode,s.pauseReps,s.week,s.bar);
  if(s.cardio!=='walk')rows.pop();
  if(s.cardio==='rope'&&plan.split==='upper'&&s.mode!=='short'){
-  const level=s.level==='steady'?'steady':'start';
+  const level=s.level==='test'&&testWeek(s.week)?'test':['start','steady'].includes(s.level)?s.level:rope.plan(s.day_id,s.week);
+  s.level=level;
   rows.push({key:'rope',level,rest:0,sets:[{reps:rope.position(level,0).total/60,weight:0,done:false}]});
  }
  s.exercises=s.check?.tiredGrip?rows.filter(r=>!['wristCurl','wristExtension','hammer','reverseCurl','farmerHold'].includes(r.key)):rows;
@@ -144,13 +171,13 @@ function program(w=weekOf(today)){
   return `<details class="fold"><summary>${formatDate(prefs().moves[date]||date)} · ${p.name}</summary>
   <p class="plan-help">${rows.reduce((n,r)=>n+r.sets.length,0)} подходов · ${p.focus}</p>
   ${rows.map(r=>`<button class="v3-line" data-detail="${r.key}"><span>${EX[r.key].name}</span><b>${r.sets.length} × ${r.target_reps}</b></button>`).join('')}
-  <p class="helper">По желанию: ${p.cardio} мин ходьбы${p.split==='upper'?' или скакалка 8–10 мин':''}.</p></details>`;
+  <p class="helper">По желанию: ${p.cardio} мин ходьбы${p.split==='upper'&&!prefs().events[prefs().moves[date]||date]?' или скакалка '+rope.position(rope.plan(p.id,w),0).total/60+' мин':''}.</p></details>`;
  }).join('');
  openModal(`${modalHead('Программа')}<div class="overline">ATHLETIC · 12 НЕДЕЛЬ / 48 ЗАНЯТИЙ</div>
  <div class="v3-weeks">${Array.from({length:12},(_,i)=>`<button data-week="${i+1}" aria-pressed="${w===i+1}">${i+1}</button>`).join('')}</div>
  <h3>${A.phase(w)} · ${formatDate(start)} — ${formatDate(A.add(start,6))}</h3>
  <p class="plan-help">${w<=2?'Сокращённый объём. Освой движения и запиши рабочие веса.':w<=6?'Постепенно добавляем подходы. Сохраняй запас повторов.':w<12?'Закрепляй технику. Прибавки — только после двух успешных занятий.':'Снизь вес и объём. Сравни замеры и силовой журнал перед новым циклом.'}</p>
- ${preview}<button class="small-outline full" data-library>Каталог упражнений</button><button class="text-button" data-program-guide>Как подобрать нагрузку</button>`);
+ ${preview}${ropeSummary(w)}<button class="small-outline full" data-library>Каталог упражнений</button><button class="text-button" data-program-guide>Как подобрать нагрузку</button>`);
 }
 function catalog(){
  openModal(modalHead('Каталог')+`<button class="text-button" data-week="${previewWeek}">← Программа</button>`+
@@ -193,7 +220,7 @@ function historyRow(row){
  const sets=doneSets(row);
  if(!sets.length)return '';
  const text=sets.map(t=>isAerobic(row)?t.reps+' мин':EX[row.key]?.type==='dumbbell'?t.weight+' кг × '+t.reps+(EX[row.key]?.seconds?' с':''):t.reps+(EX[row.key]?.seconds?' с':' повт.')).join(' · ');
- return `<li><b>${safe(EX[row.key]?.name||row.key)}</b><span>${safe(text)}${row.effort?' · '+safe(efforts[row.effort]):''}${row.key==='rope'?(row.level==='steady'?' · 20/40':' · 15/45'):''}</span></li>`;
+ return `<li><b>${safe(EX[row.key]?.name||row.key)}</b><span>${safe(text)}${row.effort?' · '+safe(efforts[row.effort]):''}${row.key==='rope'?(' · '+safe(rope.description(row.level))+(Number.isInteger(row.jumps)?' · прыжков: '+row.jumps:'')):''}</span></li>`;
 }
 function historyCard(w){
  const title=PLANS[w.day_id]?.name||'Прежняя программа';
@@ -204,6 +231,7 @@ function historyCard(w){
 }
 function settingsFields(p){
  return `<h3>Цикл · 12 недель</h3>
+ <label class="field-group">Скакалка · прежний рекорд за минуту<input type="number" class="field" name="ropeBest" value="${p.ropeBest||''}" min="1" max="600" step="1" placeholder="Необязательно"></label>
  <label class="field-group">Первый понедельник<input class="field" name="start" type="date" value="${p.start}" required></label>
  <p class="helper">Изменение даты пересчитает недели. История сохранится.</p>
  <label class="field-group">Веса одной гантели, кг<input class="field" name="weights" value="${p.weights.join(' ')}" placeholder="Например: 3  5  7.5  10  15"></label>
@@ -290,7 +318,7 @@ function renderBriefing(){
  const yuta=s.mode==='yuta',blocked=A.advise(s.check||{})==='rest';
  const upper=p.split==='upper',short=s.mode==='short',easy=s.mode==='easy';
  const choices=[['walk','Дорожка'],['none','Без кардио']];
- if(upper&&!short&&!yuta&&s.check?.event!=='rehearsal')choices.splice(1,0,['rope','Скакалка']);
+ if(ropeAllowed(s))choices.splice(1,0,['rope','Скакалка']);
  const jumping=s.cardio==='rope';
  const guide=upper?['3 минуты спокойной ходьбы.','По 8–10 кругов плечами и сведений лопаток. Затем несколько отжиманий от стены.','Разомни плечи. Перед турником сделай 3–5 лёгких движений лопатками с опорой ног, перед жимом и тягой — лёгкий подход.']:['3 минуты спокойной ходьбы.','Без веса сделай по 6–8 приседаний и отведений таза назад в комфортной амплитуде.','Разомнись с лёгким весом перед первым упражнением и румынской тягой.'];
  const count=s.exercises.filter(x=>!isAerobic(x)).reduce((n,r)=>n+r.sets.length,0);
@@ -310,12 +338,15 @@ function renderBriefing(){
  ${options('bar',[['pull','Прямой хват'],...(prefs().band?[['bandPull','С петлёй']]:[]),['off','Без турника']],s.bar||'off')}
  <p class="plan-help">${s.bar==='pull'?'Начни с одного чистого повтора за подход. Для прибавки оставь два повтора в запасе.':s.bar==='bandPull'?'Подбери помощь на 4–6 плавных повторов с запасом.':'В плане остаётся тяга гантели.'}</p>`:''}
  <div ${yuta?'hidden':''}> <div class="overline">После силовой</div>
+ ${upper&&!short&&!yuta?`<details class="fold" ${s.legsOpen?'open':''}><summary>Усталость ног · ${ropeAllowed(s)?'проверить':'без прыжков'}</summary>
+ <p class="helper">Отметь уставшие зоны. При усталости или репетиции скакалка недоступна. При боли остановись.</p>
+ ${Object.entries(zones).map(([z,label])=>`<label class="readiness"><input type="checkbox" data-leg="${z}" ${s.check?.[z]?'checked':''}>${label}</label>`).join('')}</details>`:''}
  ${options('cardio',choices,s.cardio)}
- ${jumping?`<section class="rope-setup"><b>Прыжки на двух ногах</b>
- <p>Начни с одного раза в неделю. После двух комфортных занятий без боли в тот и на следующий день можно добавить раунды или второй день. Меняй что-то одно.</p>
- ${options('rope-level',[['start','4 × 15 / 45 с'],['steady','6 × 20 / 40 с']],s.level)}
- <p>2 мин шага, затем чередуй прыжки и шаг. В конце — ещё 2 мин шага. Всего ${s.level==='steady'?10:8} минут.</p>
- <label class="readiness"><input type="checkbox" data-ready ${s.ready?'checked':''}><span>Ходьба, лестница и приседания без боли. Сила и подвижность ног восстановились.</span></label>
+ ${jumping?`<section class="rope-setup"><b>${s.day_id==='mon'?'Интервалы':'Выносливость'} · неделя ${s.week}</b>
+ ${options('rope-level',[[rope.plan(s.day_id,s.week),'По неделе'],['start','15/45 с'],['steady','20/40 с'],...(testWeek(s.week)?[['test','Тест 60 с']]:[])],s.level)}
+ <p>${rope.description(s.level)}. Включено по 2 минуты шага в начале и конце. Всего ${minutes} мин.</p>
+ <p>После перерыва начни с одного блока в неделю. Не повышай темп и длительность одновременно.</p>
+ <label class="readiness"><input type="checkbox" data-ready ${s.ready?'checked':''}><span>Икры, голеностоп и бедро восстановились. Ходьба и приседания без боли.</span></label>
  <p>Есть боль или тяжёлая репетиция? Откажись от прыжков. При боли прекрати нагрузку.</p></section>`:`<p class="plan-help">${upper?'После выступления можно обойтись без кардио.':'Если болит нога при ходьбе или на лестнице, отложи нагрузку на ноги. При усталости после танцев выбери лёгкий объём.'}</p>`}
  </div> <div class="plan-summary">${count} силовых подходов · ${duration} мин с разминкой${minutes?' + '+minutes+' мин кардио':''}</div>
  <div class="coach-box"><div class="coach-title">Разминка · 5–7 минут</div>${guide.map((t,i)=>`<div class="coach-step"><span class="coach-index">${i+1}</span><span>${safe(t)}</span></div>`).join('')}</div>
@@ -330,7 +361,7 @@ function programGuide(){
  <h3>Как прибавлять</h3><p>Оставляй 2–3 повтора в запасе. Добавляй по одному повтору. Дважды подряд достиг верхней границы во всех подходах с одинаковым весом и хорошей техникой? Возьми следующий доступный вес и вернись к нижней границе. На 15 кг можно добавить паузу в трудной точке или замедлить опускание.</p>
  <p>На жимы, тяги и ноги выделяй 90–120 секунд отдыха, при необходимости до 3 минут. На руки, разведения и корпус — 60–90 секунд. Если два раза подряд результат падает, попробуй лёгкую неделю.</p>
  <h3>Талия и корпус</h3><p>Во вторник — «мёртвый жук» для стабилизации, в пятницу — обратные скручивания для контроля таза. Они укрепляют пресс, но не убирают жир точечно. Сравнивай окружности раз в неделю в «Прогрессе» и следи, сохраняется ли сила.</p>
- <h3>Кардио по самочувствию</h3><p>После силовой — ходьба или отдых. В дни верха вместо ходьбы можно выбрать скакалку. Начни с 4 раундов по 15 секунд прыжков и 45 секунд шага один раз в неделю. Быстрые прогулки и танцы тоже дают нагрузку.</p>
+ <h3>Кардио по самочувствию</h3><p>Пн — интервалы, Чт — выносливость. Сначала один блок в неделю. При усталости выбери ходьбу или отдых. В дни ЮТА пропусти прыжки.</p>
  <p>Если боль мешает ходить или подниматься по лестнице, отложи прыжки и силовые на ноги. При сохраняющейся боли обратись к врачу.</p>
  <a class="source-link" href="https://acsm.org/resistance-training-guidelines-update-2026/" target="_blank" rel="noopener noreferrer">Рекомендации ACSM по силовым тренировкам</a>`);
 }
@@ -363,7 +394,9 @@ function renderExercise(){
  openModal(`<div class="sheet-head"><div><div class="overline">${safe((PLANS[s.day_id]?.short||'Среда · прежняя программа').toUpperCase())} · ${index+1} ИЗ ${s.exercises.length}</div><h2>${safe(e.name)}</h2></div><button class="close-btn" data-close aria-label="Отложить тренировку">×</button></div>
  <div class="progress-line"><div style="width:${Math.round(finished/total*100)}%"></div></div>
  <p class="plan-help">${safe(e.muscle)}</p><div id="rest-placeholder"></div>
- ${jump?`<div id="rope-control">${row.sets[0].done?'':rope.view(row)}</div><p class="plan-help">${row.level==='steady'?'6 × 20 с прыжков / 40 с шага':'4 × 15 с прыжков / 45 с шага'}. Прыгай невысоко и мягко. При боли остановись. Таймер ставится на паузу при сворачивании.</p>`:''}
+ ${jump?`<div id="rope-control">${row.sets[0].done?'':rope.view(row)}</div><p class="plan-help">${rope.description(row.level)}. Прыгай невысоко и мягко. При боли остановись. Таймер ставится на паузу при сворачивании.</p>`:''}
+ ${jump?`<label class="field-group">${row.level==='test'?'За 60 с · обязательно':'Всего прыжков · необязательно'}<input class="field" type="number" step="1" inputmode="numeric" min="1" max="${row.level==='test'?600:30000}" data-jumps value="${safe(row.jumps??'')}" ${row.sets[0].done?'readonly':''}></label>
+ <p class="helper">${row.level==='test'?'Считай только одиночные за непрерывную минуту. Пауза в тесте перезапустит минуту.':'Один подскок — один прыжок, даже при двух оборотах.'}</p>`:''}
  ${technique}
  ${jump?'':coach(row)}
  ${e.type==='dumbbell'?'<p class="helper">Вес одной гантели. 0 кг — без отягощения.</p>':''}
@@ -377,7 +410,7 @@ function renderExercise(){
 function stopTimer(){if(state.timerHandle)clearInterval(state.timerHandle);state.timerHandle=null;state.timerUntil=0;}
 function startRest(seconds){stopTimer();if(!seconds)return;state.timerUntil=Date.now()+seconds*1000;const update=()=>{const el=$('#rest-placeholder');if(!el){stopTimer();return;}const remain=Math.max(0,Math.ceil((state.timerUntil-Date.now())/1000));el.innerHTML=remain?`<div class="rest-pill">◷ Отдых ${Math.floor(remain/60)}:${String(remain%60).padStart(2,'0')} <button data-skip-rest style="border:0;background:none;color:inherit;font-weight:800">Пропустить ×</button></div>`:'';if(!remain)stopTimer();};update();state.timerHandle=setInterval(update,1000);}
 async function finishSession(){const s=state.session;if(!s)return;rope.pause();const anyDone=s.exercises.some(x=>x.sets.some(a=>a.done));if(!anyDone){toast('Отметь хотя бы один выполненный подход.');return;}
- const payload={id:s.id,program_version:s.program_version,tiredGrip:!!s.check?.tiredGrip,mode:s.mode,week:s.week,date:s.date,day_id:s.day_id,duration_sec:Math.max(0,Math.round((Date.now()-s.started_at)/1000)),exercises:s.exercises.map(({key,sets,level,effort,assigned})=>({key,sets,effort,assigned,...(level?{level}:{})}))};
+ const payload={id:s.id,program_version:s.program_version,tiredGrip:!!s.check?.tiredGrip,mode:s.mode,week:s.week,date:s.date,day_id:s.day_id,duration_sec:Math.max(0,Math.round((Date.now()-s.started_at)/1000)),exercises:s.exercises.map(({key,sets,level,effort,assigned,jumps})=>({key,sets,effort,assigned,...(key==='rope'&&sets[0].done&&Number.isInteger(jumps)?{jumps}:{}),...(level?{level}:{})}))};
  if(state.savePending)return;state.savePending=true;
  try{if(!state.demo)await api('workouts',{method:'POST',body:JSON.stringify(payload)});state.workouts.unshift({...payload,completed_at:new Date().toISOString()});demoSave();state.session=null;try{localStorage.removeItem(cacheKey())}catch{};stopTimer();renderWorkouts();const total=strengthCount(s),minutes=s.exercises.filter(isAerobic).flatMap(doneSets).reduce((n,t)=>n+t.reps,0),complete=s.exercises.every(x=>x.sets.every(y=>y.done));openModal(`<div class="finish-state"><div class="finish-mark">✓</div><h2>${complete?'Тренировка выполнена!':'Тренировка сохранена'}</h2><p>${complete?'Отличная работа. Результат сохранён в календаре и журнале.':'В журнал записаны фактически отмеченные подходы. Часть плана осталась невыполненной — не нужно догонять её через силу.'}</p><div class="finish-stats"><div class="finish-stat"><b>${total}</b><span>Силовых подходов</span></div><div class="finish-stat"><b>${minutes} мин</b><span>Кардио</span></div></div><button class="primary full" data-close>Готово</button></div>`);triggerHaptic();}catch(err){toast('Не удалось сохранить: '+err.message)}finally{state.savePending=false;}}
 function openCalendar(date=today){state.selectedCalDay=date;state.calendarDate=date;renderCalendar();}
@@ -389,6 +422,9 @@ async function markCalendarDone(){const date=state.selectedCalDay, p=planByDay(p
 async function deleteManualWorkout(id){const workout=state.workouts.find(x=>x.id===id);if(!workout||workout.exercises?.length)return;try{if(!state.demo)await api('workouts/'+encodeURIComponent(id),{method:'DELETE'});state.workouts=state.workouts.filter(x=>x.id!==id);demoSave();renderCalendar();renderWorkouts();toast('Отметка убрана');}catch(e){toast(e.message)}}
 function settingsModal(){const u=state.user;openModal(`${modalHead('Настройки')}<p class="sheet-sub">Напоминания о занятиях. Данные сохраняются в ${state.demo?'этом браузере':'твоём Telegram-аккаунте'}.</p><form id="settings-form">${settingsFields(prefs())}<label class="toggle"><input type="checkbox" name="reminder_enabled" ${u.reminder_enabled?'checked':''}>Напоминать о тренировках</label><p class="helper">Бот пришлёт уведомление по понедельникам, вторникам, четвергам и пятницам, если ты запустил с ним чат командой /start.</p><div class="field-group"><label class="label" for="reminder-time">Время напоминания</label><select id="reminder-time" class="field" name="reminder_time">${Array.from({length:96},(_,i)=>{const min=i*15;const v=`${String(Math.floor(min/60)).padStart(2,'0')}:${String(min%60).padStart(2,'0')}`;return `<option value="${v}" ${v===u.reminder_time?'selected':''}>${v}</option>`}).join('')}</select></div><div class="field-group"><label class="label" for="reminder-timezone">Часовой пояс</label><input id="reminder-timezone" class="field" name="timezone" value="${safe(u.timezone)}" readonly></div><button type="submit" class="primary full">Сохранить настройки</button></form><p class="plan-help">00:00 — начало выбранного дня. Замеры — в разделе «Прогресс».</p>${state.demo?'<div class="note-card"><span class="note-icon">!</span><div><strong>Локальный деморежим</strong><p>История доступна только в текущем браузере. Напоминания от бота работают после установки на BotHost.</p></div></div>':''}`);}
 async function saveSettings(form){const fd=new FormData(form);const p={...prefs(),start:fd.get('start')||prefs().start};
+ if(fd.get('ropeBest')!=null){
+  if(fd.get('ropeBest'))p.ropeBest=Number(fd.get('ropeBest'));else delete p.ropeBest;
+ }
  if(fd.get('weights')!=null){
   p.weights=[...new Set(String(fd.get('weights')).trim().split(/\s+/).filter(Boolean).map(v=>Number(v.replace(',','.'))))].sort((a,b)=>a-b);
   for(const k of ['bench','band','bar','rings','sound','quiet','haptic','report'])p[k]=!!fd.get(k);
@@ -408,21 +444,26 @@ document.addEventListener('click',async e=>{
  if(e.target.closest('[data-program-guide]')){programGuide();return;}
  if(e.target.closest('[data-resume-session]')){resumeSession();return;}
  const replace=e.target.closest('[data-replace-session]');if(replace){startSession(replace.dataset.replaceSession,true);return;}
- const option=e.target.closest('[data-bar],[data-push-style],[data-session-mode],[data-cardio],[data-rope-level],[data-ready]');
+ const option=e.target.closest('[data-bar],[data-push-style],[data-session-mode],[data-cardio],[data-rope-level],[data-leg],[data-ready]');
  if(option&&state.session?.warmup_done===false){
   const s=state.session, d=option.dataset;
   if(['easy','standard','short','yuta'].includes(d.sessionMode)){
    const wasShort=s.mode==='short';
    if(!s.barChosen&&PLANS[s.day_id].split==='upper')s.bar=prefs().bar?'pull':'off';
-   if(s.mode!==d.sessionMode)s.pauseReps=d.sessionMode==='standard';
+   if(s.mode!==d.sessionMode){
+    s.pauseReps=d.sessionMode==='standard';
+    s.level=d.sessionMode==='easy'?'start':rope.plan(s.day_id,s.week);s.ready=false;
+   }
    s.mode=d.sessionMode;
    if(s.mode==='short'||wasShort){s.cardio=s.mode==='short'?'none':'walk';s.ready=false;s.level='start';}
   }else if(['pull','bandPull','off'].includes(d.bar)&&PLANS[s.day_id].split==='upper'){s.bar=d.bar;s.barChosen=true;
   }else if(['plain','pause'].includes(d.pushStyle)){s.pauseReps=d.pushStyle==='pause';
   }else if(['walk','none','rope'].includes(d.cardio)){
-   if(d.cardio==='rope'&&(PLANS[s.day_id].split!=='upper'||s.mode==='short'))return;
-   s.cardio=d.cardio;s.ready=false;s.level='start';
-  }else if(['start','steady'].includes(d.ropeLevel)){s.level=d.ropeLevel;s.ready=false;}
+   if(d.cardio==='rope'&&!ropeAllowed(s))return;
+   s.cardio=d.cardio;s.ready=false;s.level=s.mode==='easy'?'start':rope.plan(s.day_id,s.week);
+  }else if(Object.hasOwn(zones,d.leg)){
+   s.check={...s.check,[d.leg]:option.checked};s.legsOpen=true;s.ready=false;
+  }else if(d.ropeLevel&&['start','steady','test',rope.plan(s.day_id,s.week)].includes(d.ropeLevel)){s.level=d.ropeLevel;s.ready=false;}
   else if('ready' in d)s.ready=option.checked;
   const scroll=$('.sheet')?.scrollTop||0;
   configure(s);saveSessionCache();renderBriefing();
@@ -431,6 +472,10 @@ document.addEventListener('click',async e=>{
  }
  if(e.target.closest('[data-warmup-done]')&&state.session){
   const s=state.session;
+  refreshDate();
+  if(s.cardio==='rope'&&!ropeAllowed(s)){
+   s.cardio='walk';s.ready=false;configure(s);renderBriefing();return toast('Сегодня прыжки отключены.');
+  }
   if(A.advise(s.check||{})==='rest'||s.cardio==='rope'&&!s.ready)return;
   if(s.cardio==='rope')rope.setAudio(s.exercises.at(-1),prefs().sound);
   refreshDate();s.date=today;s.warmup_done=true;s.started_at=Date.now();saveSessionCache();renderExercise();return;
@@ -439,7 +484,7 @@ document.addEventListener('click',async e=>{
  if(current?.key==='rope'){
   if(e.target.closest('[data-rope-audio]')){rope.setAudio(current,e.target.checked);return;}
   if(e.target.closest('[data-rope-toggle]')){rope.toggle(current,saveSessionCache,triggerHaptic);return;}
-  if(e.target.closest('[data-rope-reset]')){if(confirm('Сбросить весь таймер скакалки?'))rope.reset(current,saveSessionCache);return;}
+  if(e.target.closest('[data-rope-reset]')){if(confirm('Сбросить весь таймер скакалки?')){rope.reset(current,saveSessionCache);if(current.level==='test'){delete current.jumps;renderExercise();}}return;}
   if(e.target.closest('[data-change-walk]')&&!current.sets[0].done){
    rope.pause();
    state.session.exercises[state.sessionIndex]=buildSessionRows(PLANS[state.session.day_id],'easy').at(-1);
@@ -451,6 +496,12 @@ document.addEventListener('click',async e=>{
  }
  const start=e.target.closest('[data-start]');if(start){startSession(start.dataset.start);return;}
  const mark=e.target.closest('[data-mark-set]');if(mark){const row=state.session?.exercises[state.sessionIndex];if(!row||state.session.warmup_done===false)return;const item=row.sets[number(mark.dataset.markSet)];if(!item)return;rope.pause();
+ if(row.key==='rope'&&!item.done){
+  const testing=row.level==='test';
+  if(testing&&item.reps<3)return toast('Укажи минуты вместе с разминкой.');
+  if(testing&&!(row.elapsedMs>=180000))return toast('Сначала пройди минутный тест по таймеру.');
+  if((testing||row.jumps!=null)&&(!Number.isInteger(row.jumps)||row.jumps<1||row.jumps>(testing?600:30000)))return toast('Укажи целое число прыжков от 1 до '+(testing?600:30000));
+ }
  if(row.key==='rope'&&!item.done && row.elapsedMs>0 && item.reps*60000>row.elapsedMs+30000 &&
     !confirm('Таймер прошёл меньше указанного времени. Учесть минуты, выполненные без таймера?'))return;
  if(!item.done&&row.effort==='pain'){toast('При боли остановись и пропусти оставшиеся подходы.');return;}
@@ -460,6 +511,13 @@ document.addEventListener('click',async e=>{
  const prev=e.target.closest('[data-prev-ex]');if(prev){state.sessionIndex=Math.max(0,state.sessionIndex-1);renderExercise();return;}
  const next=e.target.closest('[data-next-ex]');if(next){rope.pause();if(state.sessionIndex<state.session.exercises.length-1){state.sessionIndex++;renderExercise();}else if(state.session.exercises.every(r=>r.sets.every(t=>t.done))||!state.session.exercises.some(r=>doneSets(r).length)||confirm('Есть пропущенные подходы. Сохранить только выполненное и завершить?'))await finishSession();return;}
  if(e.target.closest('[data-skip-rest]')){stopTimer();const el=$('#rest-placeholder');if(el)el.innerHTML='';return;}
+});
+document.addEventListener('input',e=>{
+ const field=e.target.closest('[data-jumps]');
+ if(!field)return;
+ const row=state.session?.exercises[state.sessionIndex];
+ if(row?.key!=='rope'||row.sets[0].done)return;
+ row.jumps=field.value===''?null:Number(field.value);saveSessionCache();
 });
 document.addEventListener('input',e=>{const el=e.target.closest('[data-set-value]');if(el&&state.session){const row=state.session.exercises[state.sessionIndex];const n=number(el.dataset.setValue);const key=el.dataset.key;if(!row?.sets[n]||!['reps','weight'].includes(key))return;if(row.sets[n].done)return;row.sets[n][key]=el.value===''?'':Number(el.value);saveSessionCache();}});
 document.addEventListener('submit',async e=>{if(e.target.id==='move-form'){e.preventDefault();await moveDay(e.target);return;}if(e.target.id==='settings-form'){e.preventDefault();await saveSettings(e.target);}});

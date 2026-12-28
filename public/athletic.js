@@ -30,7 +30,7 @@ const validDate=d=>typeof d==='string'&&/^20\d\d-\d\d-\d\d$/.test(d)&&Number.isF
 function valid(p){
  if(!p||!validDate(p.start)||weekday(p.start)!==1||!Array.isArray(p.weights)||p.weights.length>60||
     !p.weights.every((n,i)=>Number.isFinite(n)&&n>0&&n<=15&&(!i||n>p.weights[i-1])))return false;
- if(!Object.keys(defaults(p.start)).every(k=>Object.hasOwn(p,k))||Object.keys(p).some(k=>!Object.hasOwn(defaults(p.start),k)||(!['start','moves','events','weights'].includes(k)&&typeof p[k]!=='boolean')))return false;
+ if(!Object.keys(defaults(p.start)).every(k=>Object.hasOwn(p,k))||Object.keys(p).some(k=>k==='ropeBest'?!(Number.isInteger(p[k])&&p[k]>=1&&p[k]<=600):!Object.hasOwn(defaults(p.start),k)||(!['start','moves','events','weights'].includes(k)&&typeof p[k]!=='boolean')))return false;
  for(const x of [p.moves,p.events])if(!x||typeof x!=='object'||Array.isArray(x)||Object.keys(x).length>365||!Object.keys(x).every(validDate))return false;
  return Object.values(p.events).every(v=>['show','rehearsal','rest'].includes(v))&&Object.entries(p.moves).every(([d,t])=>validDate(t)&&d!==t&&!moveError(p,d,t));
 }

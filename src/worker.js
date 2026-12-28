@@ -54,7 +54,7 @@ async function onTelegram(request,env){
 }
 async function handleApi(request,env){
  const path=new URL(request.url).pathname,method=request.method.toUpperCase();
- if(path==='/api/health')return json({ok:true,version:'3.1.0',telegramConfigured:!!env.BOT_TOKEN,databaseConfigured:!!env.DB});
+ if(path==='/api/health')return json({ok:true,version:'3.2.0',telegramConfigured:!!env.BOT_TOKEN,databaseConfigured:!!env.DB});
  const user=await authUser(request,env);if(!env.DB)return fail('База данных SQLite не подключена',503);
  await ensureUser(env,user);const uid=user.id;
  if(path==='/api/bootstrap'&&method==='GET'){
@@ -138,10 +138,16 @@ async function handleApi(request,env){
    Object.assign(context,{program_version:b.program_version,week:b.week,mode:b.mode,tiredGrip:b.tiredGrip===true});
   }
   if(b.exercises.some(r=>!r||typeof r.key!=='string'||!/^[a-zA-Z][a-zA-Z0-9]{0,49}$/.test(r.key)||!Array.isArray(r.sets)||!r.sets.length||r.sets.some(v=>!v)||Array.isArray(r.assigned)&&r.assigned.some(v=>!v)))return fail('Проверь упражнения');
+  const levels=['start','steady','mon8','mon10','mon13','mon15','mon16','thu8','thu10','thu12','thu15','thu18','thu20','test'];
+  for(const r of b.exercises.filter(x=>x.key==='rope')){
+   if(!levels.includes(r.level??'start')||r.sets.length!==1)return fail('Проверь режим скакалки');
+   const test=r.level==='test';
+   if(r.sets[0].done&&(test||r.jumps!=null)&&(!Number.isInteger(r.jumps)||r.jumps<1||r.jumps>(test?600:30000)))return fail('Проверь число прыжков');
+  }
   const exercises=b.exercises.map(x=>({
    ...(['easy','ok','hard','limit','pain'].includes(x.effort)?{effort:x.effort}:{}),
    ...(Array.isArray(x.assigned)?{assigned:x.assigned.slice(0,12).map(v=>({reps:bounded(v.reps,1,300),weight:bounded(v.weight,0,15)}))}:{}),
-   ...(x.key==='rope'?{level:x.level==='steady'?'steady':'start'}:{}),key:String(x.key||'').slice(0,50),sets:Array.isArray(x.sets)?x.sets.slice(0,12).map(s=>({reps:bounded(s.reps,0,300),weight:bounded(s.weight,0,100),done:!!s.done})):[]}));
+   ...(x.key==='rope'?{level:x.level??'start',...(x.sets[0].done&&x.jumps!=null?{jumps:x.jumps}:{})}:{}),key:String(x.key||'').slice(0,50),sets:Array.isArray(x.sets)?x.sets.slice(0,12).map(s=>({reps:bounded(s.reps,0,300),weight:bounded(s.weight,0,100),done:!!s.done})):[]}));
   await env.DB.prepare('INSERT OR IGNORE INTO workouts (id,user_id,date,day_id,duration_sec,exercises_json,completed_at,context) VALUES (?,?,?,?,?,?,?,?)').bind(b.id,uid,b.date,b.day_id,Math.round(bounded(b.duration_sec,0,20000)),JSON.stringify(exercises),new Date().toISOString(),JSON.stringify(context)).run();return json({ok:true});
  }
  if(path.startsWith('/api/workouts/')&&method==='DELETE'){

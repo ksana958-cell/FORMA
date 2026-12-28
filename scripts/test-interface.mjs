@@ -276,3 +276,35 @@ await armsApp.click({v2Progress:''});
 const armPage=armsApp.nodes.get('#overlay-root').innerHTML;
 for(const text of ['8 кг на руку · рекорд 45 с','12 кг на руку · рекорд 31 с','Левое предплечье, см · 26','Правое предплечье, см · 27,5','photo-filter'])assert(armPage.includes(text),text);
 console.log('PASS 3.1: wrist volume, recovery, bilateral measurements and grip records by weight.');
+
+memory.clear();
+const jumpApp=load(),jumpState=jumpApp.context.FORMA_BRIDGE.state;
+const R=jumpApp.context.FORMA_ROPE,view=()=>jumpApp.nodes.get('#overlay-root').innerHTML;
+for(const [day,minutes] of Object.entries({mon:[8,8,10,10,13,13,15,15,16,16,16,8],thu:[8,8,12,12,15,15,18,18,20,20,20,10]})){
+ minutes.forEach((v,i)=>assert.equal(R.position(R.plan(day,i+1),0).total,v*60));
+}
+assert.equal(R.position('test',120000).left,60);
+assert.equal(R.position('test',180000).jump,undefined);
+jumpState.user.prefs.start='2026-09-21';
+await jumpApp.click({start:'mon'});
+await jumpApp.click({cardio:'rope'});
+const lastJump=()=>jumpState.session.exercises.at(-1);
+assert.equal(lastJump().level,'mon10');
+await jumpApp.click({leg:'ankle'},'',true);
+assert.equal(lastJump().key,'treadmill');assert(!view().includes('data-cardio="rope"'));
+await jumpApp.click({leg:'ankle'},'',false);
+await jumpApp.click({cardio:'rope'});await jumpApp.click({ropeLevel:'test'});
+await jumpApp.click({ready:''},'',true);await jumpApp.click({warmupDone:''});
+for(let i=1;i<jumpState.session.exercises.length;i++)await jumpApp.click({nextEx:''});
+assert.equal(lastJump().level,'test');
+clock=baseTime();FixedDate.now=()=>clock;
+await jumpApp.click({ropeToggle:''});clock+=145000;await jumpApp.click({ropeToggle:''});
+assert.equal(lastJump().elapsedMs,120000);
+await jumpApp.click({ropeToggle:''});clock+=61000;await jumpApp.click({ropeToggle:''});
+await jumpApp.click({markSet:'0'});assert(!lastJump().sets[0].done);
+await jumpApp.input({jumps:''},157);await jumpApp.click({markSet:'0'});
+assert(lastJump().sets[0].done);await jumpApp.click({nextEx:''});FixedDate.now=baseTime;
+const jumpReload=load();await jumpReload.click({program:''});
+assert(jumpReload.nodes.get('#overlay-root').innerHTML.includes('Рекорд за минуту: 157'));
+await jumpReload.click({v2Progress:''});assert(!jumpReload.nodes.get('#overlay-root').innerHTML.includes('Рекорд за минуту'));
+console.log('PASS 3.2: 24 weekly blocks, fatigue, continuous minute, manual result, reload, no new progress card.');
