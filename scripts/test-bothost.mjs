@@ -50,7 +50,7 @@ for(const legacy of [false,true]){
    db.close();
   }
   await boot();
-  const health=await api('/api/health');assert.equal(health.body.version,'3.0.0');assert(!('aiProvider' in health.body));
+  const health=await api('/api/health');assert.equal(health.body.version,'3.1.0');assert(!('aiProvider' in health.body));
   const home=await fetch(origin+'/');assert.equal(home.status,200);const markup=await home.text();assert(!markup.includes('food-screen'));assert(!markup.includes('meal-plan.js'));assert.equal((markup.match(/class="tab(?: active)?"/g)||[]).length,4);
   assert.equal((await fetch(origin+'/styles.css')).status,200);
   if(!legacy){
@@ -92,14 +92,14 @@ for(const legacy of [false,true]){
   ok(await api('/api/settings',{method:'POST',body:{reminder_enabled:true,reminder_time:'18:30',timezone:'Europe/Moscow'}}));
   ok(await api('/api/measurements',{method:'POST',body:{date:'2026-10-17',kg:82.8,cm:89}}));
   ok(await api('/api/measurements',{method:'POST',body:{date:'2026-10-17',lowerCm:92,chest:98,arm:33.5,maxPull:4,maxPush:28,height:179}}));
-  ok(await api('/api/measurements',{method:'POST',body:{date:'2026-10-17',lowerCm:91.5,arm:34}}));
+  ok(await api('/api/measurements',{method:'POST',body:{date:'2026-10-17',lowerCm:91.5,arm:34,forearmLeft:27,forearmRight:28.5}}));
   assert.equal((await api('/api/measurements',{method:'POST',body:{date:'2026-10-17',cm:88,lowerCm:3}})).status,400);
   for(const [day,date] of [['mon','2026-10-12'],['tue','2026-10-13'],['thu','2026-10-15'],['fri','2026-10-16']]){
-   ok(await api('/api/workouts',{method:'POST',body:{id:randomUUID(),date,day_id:day,program_version:'athletic-3',week:5,mode:'standard',duration_sec:1800,exercises:[{key:'floorPress',effort:'ok',assigned:[{weight:6,reps:11}],sets:[{reps:12,weight:6,done:true}]},...(day==='mon'?[{key:'rope',level:'steady',sets:[{reps:10,weight:0,done:true}]}]:[])]}}));
+   ok(await api('/api/workouts',{method:'POST',body:{id:randomUUID(),date,day_id:day,program_version:'athletic-3',week:5,tiredGrip:true,mode:'standard',duration_sec:1800,exercises:[{key:'floorPress',effort:'ok',assigned:[{weight:6,reps:11}],sets:[{reps:12,weight:6,done:true}]},...(day==='mon'?[{key:'rope',level:'steady',sets:[{reps:10,weight:0,done:true}]}]:[])]}}));
   }
   assert.equal((await api('/api/workouts',{method:'POST',body:{id:randomUUID(),date:'2026-10-17',day_id:'sat',exercises:[]}})).status,400);
   const pid=randomUUID(),sample=Buffer.from([255,216,255,224,255,217]);
-  ok(await api('/api/progress-photos',{method:'POST',body:{id:pid,angle:'side',date:'2026-10-17',image:'data:image/jpeg;base64,'+sample.toString('base64')}}));
+  ok(await api('/api/progress-photos',{method:'POST',body:{id:pid,angle:'forearmLeft',date:'2026-10-17',image:'data:image/jpeg;base64,'+sample.toString('base64')}}));
   const photo=await api('/api/progress-photos/'+pid);assert.equal(photo.body.image,'data:image/jpeg;base64,'+sample.toString('base64'));
   const extra=await api('/api/v2/bootstrap');assert.equal(extra.body.waists[0].cm,89);assert.equal(extra.body.photos[0].id,pid);assert(!('favorites' in extra.body));
   assert.equal((await api('/api/progress-photos/'+pid,{id:toSign('222222')})).status,403);
@@ -111,14 +111,14 @@ for(const legacy of [false,true]){
   const after=await api('/api/bootstrap');assert.equal(after.body.workouts.length,initialCount+4);assert.equal(after.body.weights[0].kg,82.8);assert.equal(after.body.user.reminder_time,'18:30');assert.equal(after.body.user.reminder_enabled,1);
   assert.deepEqual(after.body.user.prefs,prefs);
   const recent=after.body.workouts.find(x=>x.day_id==='fri');
-  assert.equal(recent.week,5);assert.equal(recent.exercises[0].effort,'ok');assert.equal(recent.exercises[0].assigned[0].reps,11);
+  assert.equal(recent.week,5);assert.equal(recent.tiredGrip,true);assert.equal(recent.exercises[0].effort,'ok');assert.equal(recent.exercises[0].assigned[0].reps,11);
   const rope=after.body.workouts.find(w=>w.day_id==='mon').exercises.at(-1);
   assert.equal(rope.level,'steady');assert.equal(rope.sets[0].reps,10);
   if(legacy)assert(after.body.workouts.some(w=>w.id==='legacy-workout'&&w.day_id==='wed'));
   for(const day of ['mon','tue','thu','fri'])assert(after.body.workouts.some(w=>w.day_id===day));
-  const afterExtra=await api('/api/v2/bootstrap');assert.equal(afterExtra.body.waists.length,initialCount+1);assert.equal(afterExtra.body.photos[0].id,pid);assert.equal(afterExtra.body.photos[0].angle,"side");
-  assert.equal(afterExtra.body.metrics.length,5);
-  assert.deepEqual(Object.fromEntries(afterExtra.body.metrics.map(r=>[r.metric,r.value])),{chest:98,arm:34,maxPull:4,maxPush:28,height:179});
+  const afterExtra=await api('/api/v2/bootstrap');assert.equal(afterExtra.body.waists.length,initialCount+1);assert.equal(afterExtra.body.photos[0].id,pid);assert.equal(afterExtra.body.photos[0].angle,"forearmLeft");
+  assert.equal(afterExtra.body.metrics.length,7);
+  assert.deepEqual(Object.fromEntries(afterExtra.body.metrics.map(r=>[r.metric,r.value])),{chest:98,arm:34,forearmLeft:27,forearmRight:28.5,maxPull:4,maxPush:28,height:179});
   assert.deepEqual(afterExtra.body.lower,[{date:'2026-10-17',cm:91.5}]);
   ok(await api('/api/progress-photos/'+pid,{method:'DELETE'}));assert.equal((await api('/api/progress-photos/'+pid)).status,404);
   await shutdown();

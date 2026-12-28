@@ -60,12 +60,13 @@ function suggest(key,n,range,history,p,mode,w){
  const weight=weighted?(recent.at(-1)?.weight??''):0;
  const reps=Array.from({length:n},(_,i)=>Math.min(max,Math.max(min,recent[i]?.reps||min)));
  const out={last,weight,reps,tip:'Оставь 2–3 повтора в запасе. Для прибавки нужны два уверенных занятия с оценкой.'};
+ if(ex.seconds)out.tip='Заверши с запасом времени, пока техника уверенная. Отметь усилие после подходов.';
  if(!recent.length)return out;
  if(rows[0].effort==='pain')return {...out,tip:'Ранее отмечена боль. Пропусти движение, если дискомфорт остался.',weight:weighted?'':0,reps:reps.map(()=>min)};
  if(mode!=='standard'||w===12||w<1||w>12||['limit','hard'].includes(rows[0].effort)||recent.some(t=>t.reps<min))
   return {...out,tip:'Без прибавки. Уменьши нагрузку по самочувствию.',reps:reps.map(()=>min)};
  if(logs.length!==2||logs[0].date===logs[1].date||!logs.every((h,i)=>
-  h.program_version==='athletic-3'&&h.mode==='standard'&&h.week>=1&&h.week<12&&complete(h)&&h.date>=p.start&&
+  h.program_version==='athletic-3'&&h.mode==='standard'&&!h.tiredGrip&&h.week>=1&&h.week<12&&complete(h)&&h.date>=p.start&&
   ['easy','ok'].includes(rows[i].effort)&&rows[i].sets.length===n&&
   rows[i].sets.every((s,j)=>s.weight===weight&&s.reps>=(rows[i].assigned?.[j]?.reps||min)&&s.reps>=reps[j]&&s.reps>=min)))return out;
  const j=reps.indexOf(Math.min(...reps));

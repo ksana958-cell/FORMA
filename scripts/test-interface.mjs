@@ -257,3 +257,22 @@ const restart=load();
 assert.equal(restart.context.FORMA_BRIDGE.state.workouts[0].mode,'standard');
 assert.equal(restart.context.FORMA_BRIDGE.state.user.prefs.events['2026-10-18'],'rehearsal');
 console.log('PASS 3.0: move, rehearsal, pain, effort, draft and progress persistence.');
+
+memory.clear();
+const armsApp=load(),armsState=armsApp.context.FORMA_BRIDGE.state;
+const wristRows=()=>armsState.session.exercises.filter(r=>r.key.startsWith('wrist'));
+await armsApp.click({start:'mon'});
+assert.deepEqual(Array.from(wristRows(),r=>r.sets.length),[1,1]);
+await armsApp.click({grip:''},'',true);
+assert.equal(wristRows().length,0);
+assert(armsState.session.exercises.some(r=>r.key==='floorPress'));
+await armsApp.click({grip:''},'',false);
+assert.equal(wristRows().length,2);
+await armsApp.submit('v2-progress-form',{date:'2026-10-18',forearmLeft:'26',forearmRight:'27.5'});
+armsState.workouts=[{date:'2026-10-17',exercises:[{key:'farmerHold',sets:[
+ {weight:8,reps:45,done:true},{weight:12,reps:31,done:true},{weight:12,reps:55,done:false}
+]}]}];
+await armsApp.click({v2Progress:''});
+const armPage=armsApp.nodes.get('#overlay-root').innerHTML;
+for(const text of ['8 кг на руку · рекорд 45 с','12 кг на руку · рекорд 31 с','Левое предплечье, см · 26','Правое предплечье, см · 27,5','photo-filter'])assert(armPage.includes(text),text);
+console.log('PASS 3.1: wrist volume, recovery, bilateral measurements and grip records by weight.');

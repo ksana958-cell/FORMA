@@ -54,7 +54,7 @@ async function onTelegram(request,env){
 }
 async function handleApi(request,env){
  const path=new URL(request.url).pathname,method=request.method.toUpperCase();
- if(path==='/api/health')return json({ok:true,version:'3.0.0',telegramConfigured:!!env.BOT_TOKEN,databaseConfigured:!!env.DB});
+ if(path==='/api/health')return json({ok:true,version:'3.1.0',telegramConfigured:!!env.BOT_TOKEN,databaseConfigured:!!env.DB});
  const user=await authUser(request,env);if(!env.DB)return fail('База данных SQLite не подключена',503);
  await ensureUser(env,user);const uid=user.id;
  if(path==='/api/bootstrap'&&method==='GET'){
@@ -86,7 +86,7 @@ async function handleApi(request,env){
    ['kg','weights','kg',30,300],
    ['cm','waists','cm',40,200],
    ['lowerCm','lower_abdomen','cm',40,200],
-   ['chest',null,null,40,220],['arm',null,null,10,90],['shoulders',null,null,50,250],['thigh',null,null,20,130],['forearm',null,null,10,80],
+   ['chest',null,null,40,220],['arm',null,null,10,90],['shoulders',null,null,50,250],['thigh',null,null,20,130],['forearm',null,null,10,80],['forearmLeft',null,null,10,80],['forearmRight',null,null,10,80],
    ['maxPull',null,null,0,100],['maxPush',null,null,0,500],['height',null,null,100,250]
   ].filter(([key])=>b[key]!==undefined);
   if(!metrics.length)return fail('Укажи хотя бы один замер');
@@ -105,7 +105,7 @@ async function handleApi(request,env){
   if(!env.MEDIA)return fail('Хранилище фотографий не настроено. Проверь DATA_DIR на BotHost.',503);
   const b=await readBody(request,450000);if(!validId(b.id)||!validDay(b.date)||typeof b.image!=='string'||b.image.length>400000||!/^data:image\/jpeg;base64,[a-zA-Z0-9+/=]+$/.test(b.image))return fail('Неверный формат фото');
   const angle=b.angle??'other';
-  if(!['front','side','back','target','other'].includes(angle))return fail('Неизвестный ракурс');
+  if(!['front','side','back','target','other','forearmLeft','forearmRight'].includes(angle))return fail('Неизвестный ракурс');
   let bytes;
   try{bytes=Uint8Array.from(atob(b.image.split(',')[1]),c=>c.charCodeAt(0))}catch{return fail('Неверный формат')}
   if(bytes[0]!==255||bytes[1]!==216||bytes[2]!==255||bytes.at(-2)!==255||bytes.at(-1)!==217)return fail('Нужен JPEG');
@@ -135,7 +135,7 @@ async function handleApi(request,env){
   const context={};
   if(b.program_version==='athletic-3'){
    if(!Number.isInteger(b.week)||b.week<1||b.week>12||!['standard','short','easy','yuta'].includes(b.mode))return fail('Проверь неделю и режим');
-   Object.assign(context,{program_version:b.program_version,week:b.week,mode:b.mode});
+   Object.assign(context,{program_version:b.program_version,week:b.week,mode:b.mode,tiredGrip:b.tiredGrip===true});
   }
   if(b.exercises.some(r=>!r||typeof r.key!=='string'||!/^[a-zA-Z][a-zA-Z0-9]{0,49}$/.test(r.key)||!Array.isArray(r.sets)||!r.sets.length||r.sets.some(v=>!v)||Array.isArray(r.assigned)&&r.assigned.some(v=>!v)))return fail('Проверь упражнения');
   const exercises=b.exercises.map(x=>({

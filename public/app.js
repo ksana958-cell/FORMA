@@ -89,7 +89,8 @@ function buildSessionRows(plan,mode,pause=true,w=weekOf(today),bar='off'){
  const rows=keys.map((k,i)=>{
   const key=k==='pushUp'&&pause?'pushPause':plan.id==='thu'&&p.rings&&k==='oneRow'?'ringRow':k;
   const e=prescription(key,plan.id);
-  const n=mode==='yuta'?1:short?2:mode==='easy'?Math.min(e.sets,i<2?2:1):A.count(e.sets,w,i);
+  const wrist=key==='wristCurl'||key==='wristExtension';
+  const n=mode==='yuta'||(wrist&&w<=2)?1:short?2:mode==='easy'?Math.min(e.sets,i<2?2:1):A.count(e.sets,w,i);
   const goal=A.suggest(key,n,e.reps,state.workouts.filter(h=>h.date<=today),p,mode,w);
   const last=state.workouts.filter(h=>h.exercises?.some(r=>r.key===key&&r.sets.some(t=>t.done))).map(h=>h.date).sort().at(-1);
   if(last&&A.add(last,10)<today){delete goal.proposal;goal.tip='Был перерыв. Начни с лёгкой нагрузки и оцени самочувствие.';}
@@ -112,7 +113,10 @@ function configure(s){
   const level=s.level==='steady'?'steady':'start';
   rows.push({key:'rope',level,rest:0,sets:[{reps:rope.position(level,0).total/60,weight:0,done:false}]});
  }
- s.exercises=rows;
+ s.exercises=s.check?.tiredGrip?rows.filter(r=>!['wristCurl','wristExtension','hammer','reverseCurl','farmerHold'].includes(r.key)):rows;
+ if(s.check?.tiredGrip)for(const row of s.exercises){
+  if(row.goal?.proposal){delete row.goal.proposal;row.goal.tip='Сегодня без прибавки. Дай хвату восстановиться.';}
+ }
 }
 function readiness(s){
  const r=s.check||{},rec=A.advise(r);
@@ -195,7 +199,7 @@ function historyCard(w){
  const title=PLANS[w.day_id]?.name||'Прежняя программа';
  if(!w.exercises?.length)return `<p class="helper">${safe(title)} · ручная отметка</p><button class="small-outline" data-delete-workout="${safe(w.id)}">Убрать отметку</button>`;
  return `<div class="history-entry"><strong>${safe(title)}</strong>
- <p>${completedWorkout(w)?'Выполнено':'Часть плана'} · Силовых подходов: ${strengthCount(w)}${w.week?' · Неделя '+w.week+' · '+safe(modes[w.mode]):''}</p>
+ <p>${completedWorkout(w)?'Выполнено':'Часть плана'} · Силовых подходов: ${strengthCount(w)}${w.week?' · Неделя '+w.week+' · '+safe(modes[w.mode]):''}${w.tiredGrip?' · разгрузка хвата':''}</p>
  <ul class="log-list">${w.exercises.map(historyRow).join('')}</ul></div>`;
 }
 function settingsFields(p){
@@ -249,6 +253,10 @@ async function controls(t){
   await setPrefs({...prefs(),events});renderCalendar();
  }
  const s=state.session;if(!s)return;
+ if('grip' in d&&!s.warmup_done){
+  s.check={...s.check,tiredGrip:t.checked};
+  configure(s);saveSessionCache();renderBriefing();return;
+ }
  const key=['energy','sleep','time','event','pain'].find(k=>k in d);
  if(key&&!s.warmup_done){
   s.check={...s.check,[key]:key==='pain'?t.checked:d[key]};s.checkOpen=true;
@@ -270,7 +278,7 @@ async function controls(t){
  }
 }
 document.addEventListener('click',e=>{
- const t=e.target.closest('[data-program],[data-week],[data-library],[data-library-key],[data-detail],[data-renew],[data-day-event],[data-energy],[data-sleep],[data-time],[data-event],[data-pain],[data-effort],[data-accept]');
+ const t=e.target.closest('[data-program],[data-week],[data-library],[data-library-key],[data-detail],[data-renew],[data-day-event],[data-energy],[data-sleep],[data-time],[data-event],[data-pain],[data-grip],[data-effort],[data-accept]');
  if(t)controls(t).catch(err=>toast(err.message));
 });
 
@@ -290,6 +298,8 @@ function renderBriefing(){
  const duration=yuta?'15–25':short?'20–25':easy?'25–40':s.week===12?'25–40':s.week<=2?'30–50':p.duration;
  openModal(`${modalHead(p.name)}
  ${readiness(s)}
+ ${p.id!=='tue'&&!yuta?`<label class="readiness"><input type="checkbox" data-grip ${s.check?.tiredGrip?'checked':''}> Кисти или локти устали</label>
+ <p class="plan-help">${s.check?.tiredGrip?'Убраны отдельные упражнения на предплечья. В тягах и на турнике хват всё ещё работает. При боли остановись.':'При усталости можно пропустить прямую нагрузку на предплечья.'}</p>`:''}
  <div class="overline">${p.short} · неделя ${s.week||1}</div>
  ${options('session-mode',[['easy','Лёгкий'],['standard','По плану'],['short','Короткий'],['yuta','ЮТА']],s.mode)}
  <p class="plan-help">${yuta?'Один спокойный круг, без прыжков и тяжёлой нагрузки на ноги.':short?'Четыре упражнения по два подхода. Удобно перед учёбой.':easy?'По 1–2 подхода на упражнение. Для старта, после перерыва или в неделю репетиций.':'Обычный объём при хорошем восстановлении. Оставляй 2–3 повтора в запасе.'}</p>
@@ -360,14 +370,14 @@ function renderExercise(){
  ${e.reps.includes('/')?'<p class="helper">Время или повторы на каждую сторону. Ставь отметку после обеих сторон.</p>':''}
  <div class="sets-title">${isCardio?'Укажи фактическое время с ходьбой':`Подходы · ${row.sets.length} × ${e.reps}`}</div>${setsHTML}
  ${jump&&!row.sets[0].done?'<button class="small-outline full" data-change-walk>Заменить на ходьбу</button>':''}
- ${!isCardio?`<div class="overline">Запас в последнем подходе</div>${options('effort',Object.entries(efforts),row.effort)}`:''}
+ ${!isCardio?`<div class="overline">${e.seconds?'Как далось удержание':'Запас в последнем подходе'}</div>${options('effort',Object.entries(efforts).map(([v,label])=>[v,e.seconds?({easy:'Легко',ok:'В норме',hard:'Тяжело',limit:'Предел',pain:'Боль'})[v]:label]),row.effort)}`:''}
  <div class="sheet-footer"><button class="secondary" data-prev-ex ${index===0?'disabled':''}>Назад</button><button class="primary" data-next-ex>${index===s.exercises.length-1?'Завершить тренировку':row.sets.every(t=>t.done)?'Дальше':'Дальше / пропустить'}</button></div>
  ${finished&&index<s.exercises.length-1?'<button class="text-button end-early" data-finish-early>Закончить досрочно</button>':''}`);
 }
 function stopTimer(){if(state.timerHandle)clearInterval(state.timerHandle);state.timerHandle=null;state.timerUntil=0;}
 function startRest(seconds){stopTimer();if(!seconds)return;state.timerUntil=Date.now()+seconds*1000;const update=()=>{const el=$('#rest-placeholder');if(!el){stopTimer();return;}const remain=Math.max(0,Math.ceil((state.timerUntil-Date.now())/1000));el.innerHTML=remain?`<div class="rest-pill">◷ Отдых ${Math.floor(remain/60)}:${String(remain%60).padStart(2,'0')} <button data-skip-rest style="border:0;background:none;color:inherit;font-weight:800">Пропустить ×</button></div>`:'';if(!remain)stopTimer();};update();state.timerHandle=setInterval(update,1000);}
 async function finishSession(){const s=state.session;if(!s)return;rope.pause();const anyDone=s.exercises.some(x=>x.sets.some(a=>a.done));if(!anyDone){toast('Отметь хотя бы один выполненный подход.');return;}
- const payload={id:s.id,program_version:s.program_version,mode:s.mode,week:s.week,date:s.date,day_id:s.day_id,duration_sec:Math.max(0,Math.round((Date.now()-s.started_at)/1000)),exercises:s.exercises.map(({key,sets,level,effort,assigned})=>({key,sets,effort,assigned,...(level?{level}:{})}))};
+ const payload={id:s.id,program_version:s.program_version,tiredGrip:!!s.check?.tiredGrip,mode:s.mode,week:s.week,date:s.date,day_id:s.day_id,duration_sec:Math.max(0,Math.round((Date.now()-s.started_at)/1000)),exercises:s.exercises.map(({key,sets,level,effort,assigned})=>({key,sets,effort,assigned,...(level?{level}:{})}))};
  if(state.savePending)return;state.savePending=true;
  try{if(!state.demo)await api('workouts',{method:'POST',body:JSON.stringify(payload)});state.workouts.unshift({...payload,completed_at:new Date().toISOString()});demoSave();state.session=null;try{localStorage.removeItem(cacheKey())}catch{};stopTimer();renderWorkouts();const total=strengthCount(s),minutes=s.exercises.filter(isAerobic).flatMap(doneSets).reduce((n,t)=>n+t.reps,0),complete=s.exercises.every(x=>x.sets.every(y=>y.done));openModal(`<div class="finish-state"><div class="finish-mark">✓</div><h2>${complete?'Тренировка выполнена!':'Тренировка сохранена'}</h2><p>${complete?'Отличная работа. Результат сохранён в календаре и журнале.':'В журнал записаны фактически отмеченные подходы. Часть плана осталась невыполненной — не нужно догонять её через силу.'}</p><div class="finish-stats"><div class="finish-stat"><b>${total}</b><span>Силовых подходов</span></div><div class="finish-stat"><b>${minutes} мин</b><span>Кардио</span></div></div><button class="primary full" data-close>Готово</button></div>`);triggerHaptic();}catch(err){toast('Не удалось сохранить: '+err.message)}finally{state.savePending=false;}}
 function openCalendar(date=today){state.selectedCalDay=date;state.calendarDate=date;renderCalendar();}

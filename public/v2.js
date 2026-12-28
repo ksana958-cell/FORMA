@@ -38,20 +38,22 @@ function strengthHistory(){
   if(!ex||ex.type==='cardio'||!sets.length)continue;
   if(!logs.has(row.key))logs.set(row.key,[]);
   const log=logs.get(row.key);
-  if(log.length<2)log.push({date:w.date,line:sets.map(t=>ex.type==='dumbbell'?t.weight+' × '+t.reps:t.reps+(ex.seconds?' с':' повт.')).join(' · ')});
+  if(log.length<2)log.push({date:w.date,line:sets.map(t=>ex.type==='dumbbell'?t.weight+' × '+t.reps+(ex.seconds?' с':''):t.reps+(ex.seconds?' с':' повт.')).join(' · ')});
  }
  if(!logs.size)return '<p class="plan-help">Отметь силовые подходы, чтобы сравнить результаты двух занятий.</p>';
- return `<p class="plan-help">Последние два занятия · кг на гантель × повторы. Для односторонних движений — на каждую сторону.</p>`+
+ return `<p class="plan-help">Последние два занятия · кг на гантель × повторы или секунды. Для односторонних движений — на каждую сторону.</p>`+
  Array.from(logs,([key,log])=>`<details class="fold"><summary>${e(window.FORMA_EXERCISES[key].name)}</summary>${strengthChart(key)}${log.map(l=>`<div class="log-compare"><span>${dName(l.date)}</span><b>${e(l.line)}</b></div>`).join('')}</details>`).join('');
 }
 window.addEventListener('forma:workouts-rendered',renderMini);
 const indicators=[
- ['shoulders','Плечи, см',50,250],['thigh','Бедро, см',20,130],['forearm','Предплечье, см',10,80],
+ ['shoulders','Плечи, см',50,250],['thigh','Бедро, см',20,130],['forearm','Предплечье без стороны, см',10,80],
+ ['forearmLeft','Левое предплечье, см',10,80],['forearmRight','Правое предплечье, см',10,80],
  ['chest','Грудь, см',40,220],['arm','Бицепс в напряжении, см',10,90],
  ['maxPull','Подтягивания без помощи',0,100],['maxPush','Максимум обычных отжиманий',0,500],['height','Рост, см',100,250]
 ];
-function metricFields(){
- return indicators.map(([key,label,min,max])=>`<label class="field-group"><span class="label">${label}</span>
+const arms=['forearmLeft','forearmRight'];
+function metricFields(forArms=false){
+ return indicators.filter(([k])=>k!=='forearm'&&arms.includes(k)===forArms).map(([key,label,min,max])=>`<label class="field-group"><span class="label">${label}</span>
  <input class="field" name="${key}" type="number" step="${['maxPull','maxPush'].includes(key)?1:0.1}" min="${min}" max="${max}" inputmode="${['maxPull','maxPush'].includes(key)?'numeric':'decimal'}"></label>`).join('');
 }
 function pullGoal(){
@@ -67,7 +69,7 @@ function metricHistory(){
  }).join('');
 }
 const A=window.FORMA3,EX=window.FORMA_EXERCISES;
-const angles={front:'Спереди',side:'Сбоку',back:'Со спины',target:'Ориентир',other:'Другой'};
+const angles={front:'Спереди',forearmLeft:'Левое предплечье',forearmRight:'Правое предплечье',side:'Сбоку',back:'Со спины',target:'Ориентир',other:'Другой'};
 function summary(month=B.today.slice(0,7)){
  const rows=S.workouts.filter(w=>w.date.startsWith(month)),p=S.user.prefs;
  const planned=new Set(),full=new Set(),part=new Set();
@@ -116,7 +118,28 @@ function summary(month=B.today.slice(0,7)){
  <details class="fold"><summary>Средний вес по неделям</summary>${chart(avgs,'kg','#ff679a')}</details>
  ${ratios.length?`<details class="fold"><summary>Грудь / талия · ${ratios.at(-1).value}</summary>${chart(ratios,'value','#f04982')}</details>`:'<p class="helper">Для соотношения груди и талии добавь оба замера за один день.</p>'}`;
 }
+function gripProgress(){
+ const byLoad=new Map();
+ for(const h of S.workouts){
+  const row=h.exercises?.find(r=>r.key==='farmerHold');
+  for(const set of row?.sets||[]){
+   if(!set.done||!(set.weight>0&&set.reps>0))continue;
+   const kg=Number(set.weight);
+   if(!byLoad.has(kg))byLoad.set(kg,new Map());
+   const daily=byLoad.get(kg);
+   daily.set(h.date,Math.max(daily.get(h.date)||0,set.reps));
+  }
+ }
+ const charts=Array.from(byLoad).sort(([a],[b])=>b-a).map(([kg,daily])=>{
+  const data=Array.from(daily,([date,sec])=>({date,'с':sec}));
+  return `<div class="v2-chart-card"><strong>${kg} кг на руку · рекорд ${Math.max(...daily.values())} с</strong>${chart(data,'с','#ff679a')}</div>`;
+ });
+ return `<details class="fold"><summary>Хват · удержание гантелей</summary>
+ <p class="plan-help">Лучшее время за день для каждого веса. Цель — 2 × 45 с с запасом. После двух уверенных занятий приложение предложит следующий доступный вес.</p>
+ ${charts.join('')||'<p class="helper">В пятницу отметь время и вес одной гантели, чтобы начать график.</p>'}</details>`;
+}
 function strengthChart(key){
+ if(key==='farmerHold')return '';
  const ex=EX[key],weighted=ex.type==='dumbbell',label=weighted?'кг':ex.seconds?'с':'повт.';
  const logs=[];
  for(const h of S.workouts){
@@ -126,9 +149,9 @@ function strengthChart(key){
  if(!logs.length)return '';
  return `<div class="v2-chart-card"><strong>Лучший подход · ${Math.max(...logs.map(r=>r[label]))} ${label}</strong>${chart(logs,label,'#ff679a')}</div>`;
 }
-function compare(){
- const photos=extra.photos.slice().sort((a,b)=>b.date.localeCompare(a.date));
- if(photos.length<2)return '';
+function compare(source=extra.photos){
+ const photos=source.slice().sort((a,b)=>b.date.localeCompare(a.date));
+ if(photos.length<2)return '<p class="helper">Для сравнения нужны два снимка выбранного ракурса.</p>';
  const b=photos.find(v=>v.angle!=='target')||photos[0];
  const a=photos.find(v=>v!==b&&v.angle===b.angle)||photos.find(v=>v!==b);
  function pick(name,chosen){return `<label class="field-group">${name}<select class="field" data-compare>${photos.map(p=>`<option value="${e(p.id)}" ${p===chosen?'selected':''}>${angles[p.angle]||'Фото'} · ${e(p.date)}</option>`).join('')}</select></label>`}
@@ -147,6 +170,10 @@ function refreshComparison(){
 }
 document.addEventListener('change',ev=>{
  const t=ev.target;
+ if(t.id==='photo-filter'){
+  $('#comparison-area').innerHTML=compare(extra.photos.filter(p=>!t.value||p.angle===t.value));
+  refreshComparison();
+ }
  if(t.hasAttribute('data-compare'))refreshComparison();
  if(t.id==='report-month'&&A.validDate(t.value+'-01')&&t.value<=B.today.slice(0,7)){
   $('#report').outerHTML=summary(t.value).split('</section>')[0]+'</section>';
@@ -162,14 +189,17 @@ function progressHTML(){const waists=[...extra.waists].sort((a,b)=>b.date.locale
  <form id="v2-progress-form"><div class="v2-form-grid"><div class="field-group"><label class="label">Дата</label><input type="date" name="date" value="${B.today}" max="${B.today}" required class="field"></div><div class="field-group"><label class="label">Вес, кг</label><input type="number" step="0.1" min="30" max="300" name="kg" value="" placeholder="кг" class="field"></div></div><div class="v2-form-grid">
  <label class="field-group"><span class="label">На уровне пупка, см</span><input type="number" step="0.1" min="40" max="200" name="cm" inputmode="decimal" placeholder="Талия" class="field"></label>
  <label class="field-group"><span class="label">На 3 см ниже, см</span><input type="number" step="0.1" min="40" max="200" name="lowerCm" inputmode="decimal" placeholder="Низ живота" class="field"></label></div>
+ <details class="fold"><summary>Предплечья · левая и правая рука</summary>
+ <div class="v2-form-grid">${metricFields(true)}</div>
+ <p class="plan-help">Измеряй самое широкое место расслабленного предплечья до тренировки. Для фото выбери сторону в разделе «Фото формы» и повторяй освещение и положение руки.</p></details>
  <details class="fold"><summary>Подтягивания, отжимания и замеры</summary>
  <div class="v2-form-grid">${metricFields()}</div>
  <p class="plan-help">Измеряй одну и ту же руку до тренировки. Максимум обычных отжиманий записывай отдельно от рабочих подходов с паузой. Повторять тест каждую неделю не нужно.</p></details>
  <details class="fold"><summary>Как измерять раз в неделю</summary><p>Утром до завтрака, после туалета. Встань ровно, расслабь живот, измерь на спокойном выдохе. Держи ленту горизонтально, без натяжения кожи. 3 см ниже пупка — личная точка сравнения, а не медицинский норматив.</p><p>Можно заполнить только одно поле. Повторный ввод за ту же дату исправит этот замер. Оценивай изменения за несколько недель, а не за один день.</p></details>
  <button class="primary full" type="submit">Сохранить замер</button></form>
- ${pullGoal()}${summary()}${metricHistory()}
+ ${pullGoal()}${gripProgress()}${summary()}${metricHistory()}
  <div class="v2-chart-card"><strong>Низ живота · 3 см ниже пупка</strong>${chart(extra.lower,'cm','#ff679a')}</div>
- <div class="v2-chart-card"><strong>Масса тела</strong>${chart(weights,'kg','#f04982')}</div><div class="v2-chart-card"><strong>Талия · уровень пупка</strong>${chart(extra.waists,'cm','#d98cb1')}</div><div class="v2-chart-card"><strong>Силовой журнал</strong>${strengthHistory()}</div><div class="section-row"><h2>Фото формы</h2><span class="small-muted">Раз в 2 недели</span></div>${compare()}<div class="v2-photo-grid" id="v2-photos">${extra.photos.length?extra.photos.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(p=>`<div class="v2-photo"><img data-v2-photo="${e(p.id)}" alt="Фотография прогресса ${e(p.date)}"><small>${angles[p.angle]||"Фото"} · ${dName(p.date)}</small><button type="button" class="v2-photo-delete" data-v2-delete-photo="${e(p.id)}" aria-label="Удалить фотографию">×</button></div>`).join(''):'<p class="v2-text-note">Фото пока нет. Делай снимки в одинаковом освещении, если это комфортно.</p>'}</div><div class="field-group"><label class="label" for="angle">Ракурс нового снимка</label><select class="field" id="angle">${Object.entries(angles).map(([v,n])=>`<option value="${v}">${n}</option>`).join('')}</select><label class="label" for="v2-photo-file">Добавить фото</label><input type="file" accept="image/*" id="v2-photo-file" class="field"></div><p class="v2-text-note">${S.demo?'В демо фото хранятся в этом браузере.':'Фото доступны только владельцу.'}</p>`;}
+ <div class="v2-chart-card"><strong>Масса тела</strong>${chart(weights,'kg','#f04982')}</div><div class="v2-chart-card"><strong>Талия · уровень пупка</strong>${chart(extra.waists,'cm','#d98cb1')}</div><div class="v2-chart-card"><strong>Силовой журнал</strong>${strengthHistory()}</div><div class="section-row"><h2>Фото формы</h2><span class="small-muted">Раз в 2 недели</span></div><label class="field-group">Сравнение фото<select id="photo-filter" class="field"><option value="">Все ракурсы</option>${arms.map(k=>`<option value="${k}">${angles[k]}</option>`).join('')}</select></label><div id="comparison-area">${compare()}</div><div class="v2-photo-grid" id="v2-photos">${extra.photos.length?extra.photos.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(p=>`<div class="v2-photo"><img data-v2-photo="${e(p.id)}" alt="Фотография прогресса ${e(p.date)}"><small>${angles[p.angle]||"Фото"} · ${dName(p.date)}</small><button type="button" class="v2-photo-delete" data-v2-delete-photo="${e(p.id)}" aria-label="Удалить фотографию">×</button></div>`).join(''):'<p class="v2-text-note">Фото пока нет. Делай снимки в одинаковом освещении, если это комфортно.</p>'}</div><div class="field-group"><label class="label" for="angle">Ракурс нового снимка</label><select class="field" id="angle">${Object.entries(angles).map(([v,n])=>`<option value="${v}">${n}</option>`).join('')}</select><label class="label" for="v2-photo-file">Добавить фото</label><input type="file" accept="image/*" id="v2-photo-file" class="field"></div><p class="v2-text-note">${S.demo?'В демо фото хранятся в этом браузере.':'Фото доступны только владельцу.'}</p>`;}
 function showProgress(){B.openModal(progressHTML());hydratePhotos().then(refreshComparison)}
 async function saveMeasure(form){
  const fd=new FormData(form),date=String(fd.get('date')),payload={date};

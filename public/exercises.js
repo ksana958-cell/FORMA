@@ -50,7 +50,20 @@ window.FORMA_EXERCISES = {
   },
   treadmill: {name:'Дорожка после силовой', muscle:'Быстрая ходьба · спокойное завершение', group:'КАРДИО', icon:'⇢', type:'cardio', weight:0, sets:1, reps:'минут', rest:0, source:'https://www.cdc.gov/physical-activity-basics/measuring/index.html', steps:['Первые 2 минуты иди спокойно; они входят в указанное время.','В середине немного ускорься: дыхание чаще, но ты ещё можешь говорить предложениями. Скорость подбирай по самочувствию.','Бежать необязательно. После дня ног выбирай ходьбу; в уставший день снизь темп и сократи дорожку до 5–8 минут.','Последние 2 минуты замедлись. Отметь фактически пройденные минуты, включая спокойное начало и конец.'], good:'Прикрепи страховочный ключ, если он предусмотрен; не добавляй скорость ценой устойчивого шага.', bad:'Не спрыгивай с движущегося полотна и не превращай завершение тренировки в спринт.', breath:'Ровное дыхание; если можешь произнести лишь несколько слов, сбавь темп.'}
 };
+function wristExercise(palmUp){
+ return {
+  name:palmUp?'Сгибание кисти с гантелью':'Разгибание кисти с гантелью',
+  muscle:palmUp?'Предплечье · сгибатели кисти':'Предплечье · разгибатели кисти',
+  type:'dumbbell',sets:2,reps:'15–20 / рука',rest:60,
+  steps:['Сядь на стул. Положи предплечье на бедро, кисть за коленом, ладонь '+(palmUp?'вверх.':'вниз.'),
+   'Возьми лёгкую гантель. Подними кисть '+(palmUp?'ладонью':'тыльной стороной')+' вверх, не отрывая предплечья.',
+   'Медленно опусти кисть в комфортном диапазоне. Повтори другой рукой.'],
+  good:'Начни с минимального веса. Двигай только кистью, без боли.',
+  bad:'Не раскачивай локоть и не бросай вес вниз.',breath:'Выдыхай на подъёме.'
+ };
+}
 Object.assign(window.FORMA_EXERCISES,{
+ wristCurl:wristExercise(true),wristExtension:wristExercise(false),
  sidePlank:{name:'Боковая планка',muscle:'Косые мышцы живота · корпус',type:'body',sets:2,reps:'25–45 с / сторона',seconds:true,rest:60,steps:['Ляг на бок, локоть под плечом.','Подними таз, выстрой корпус в линию.','Повтори на другую сторону. Начни с опоры на колени, если нужно.'],good:'Держи таз прямо.',bad:'Не провисай в плече.',breath:'Дыши ровно.'},
  plank:{name:'Планка на предплечьях',muscle:'Корпус · плечевой пояс',type:'body',sets:2,reps:'30–60 с',seconds:true,rest:60,steps:['Локти под плечами, опора на носки.','Слегка напряги пресс и ягодицы.','Закончи, когда теряешь прямую линию.'],good:'Смотри в пол.',bad:'Не прогибай поясницу.',breath:'Не задерживай дыхание.'},
  farmerHold:{name:'Удержание гантелей',muscle:'Предплечья · хват',type:'dumbbell',sets:2,reps:'30–45 с',seconds:true,rest:75,steps:['Подними гантели, сгибая колени и отводя таз назад.','Выпрямись, руки по бокам, кисти прямые.','Опусти вес до того, как ослабнет хват.'],good:'Оба плеча на одном уровне.',bad:'Не отклоняйся назад.',breath:'Ровное дыхание.'},
@@ -60,8 +73,8 @@ Object.assign(window.FORMA_EXERCISES,{
 window.FORMA_PROGRAM_VERSION='athletic-3';
 const upperTargets={floorPress:{reps:'8–15'},oneRow:{reps:'10–15 / рука'},lateralRaise:{reps:'12–20'}};
 window.FORMA_PLANS={
- mon:{id:'mon',weekday:1,short:'Понедельник',split:'upper',name:'Верх A · грудь и руки',focus:'Турник · грудь · спина · плечи · руки',duration:'55–70',cardio:10,
-  exercises:['floorPress','oneRow','pushUp','lateralRaise','curl','tricepsOH','treadmill'],
+ mon:{id:'mon',weekday:1,short:'Понедельник',split:'upper',name:'Верх A · грудь и руки',focus:'Турник · грудь · спина · плечи · руки · предплечья',duration:'60–80',cardio:10,
+  exercises:['floorPress','oneRow','pushUp','lateralRaise','curl','tricepsOH','wristCurl','wristExtension','treadmill'],
   shortKeys:['floorPress','oneRow','curl','tricepsOH'],prescriptions:{...upperTargets,lateralRaise:{sets:3,reps:'12–20'},curl:{sets:2,reps:'8–15'}}},
  tue:{id:'tue',weekday:2,short:'Вторник',split:'lower',name:'Низ A · ноги и корпус',focus:'Приседания · задняя поверхность бедра · пресс',duration:'40–55',cardio:10,
   exercises:['goblet','rdl','calfRaise','deadBug','reverseCrunch','sidePlank','treadmill'],shortKeys:['goblet','rdl','calfRaise','deadBug'],

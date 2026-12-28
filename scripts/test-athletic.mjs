@@ -30,3 +30,9 @@ assert.equal(A.advise({event:'rehearsal'}),'yuta');
 assert.equal(A.advise({event:'rehearsal',pain:true}),'rest');
 assert.equal(A.advise({time:'25'}),'short');
 console.log('PASS Athletic · calendar, periodisation, progression safeguards');
+
+const holds=['2027-01-22','2027-01-29'].map(date=>({...log(date),exercises:[{key:'farmerHold',effort:'ok',sets:[30,30].map(reps=>({weight:5,reps,done:true}))}]}));
+const holdGoal=()=>A.suggest('farmerHold',2,'30–45 с',holds,p,'standard',5).proposal;
+assert.deepEqual(holdGoal(),{weight:5,reps:[35,30]});
+holds[1].tiredGrip=true;
+assert(!holdGoal());

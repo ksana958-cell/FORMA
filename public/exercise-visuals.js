@@ -2,10 +2,17 @@
    НЕ являются биомеханически точным видеоинструктажем. Используются как резерв, если демонстрация недоступна. */
 (() => {
 'use strict';
-const category={plank:'plank',sidePlank:'side',farmerHold:'hold',inclinePress:'incline',ringRow:'rings',pull:'bar',bandPull:'bar',reverseCrunch:'crunch',lateralRaise:'raise',rearFly:'fly',rope:'rope',pushUp:'push',calfRaise:'calf',gluteBridge:'bridge',pushElevated:'pushElev',pushPause:'push',splitSquat:'split',reverseLunge:'lunge',goblet:'squat',oneRow:'row',bentRow:'row',rdl:'hinge',floorPress:'floor',squeezePress:'floor',skullCrusher:'triFloor',curl:'curl',hammer:'curl',concentration:'curlSeated',reverseCurl:'curl',tricepsOH:'tri',shoulderPress:'up',deadBug:'bug',treadmill:'walk'};
+const category={wristCurl:'wristUp',wristExtension:'wristDown',plank:'plank',sidePlank:'side',farmerHold:'hold',inclinePress:'incline',ringRow:'rings',pull:'bar',bandPull:'bar',reverseCrunch:'crunch',lateralRaise:'raise',rearFly:'fly',rope:'rope',pushUp:'push',calfRaise:'calf',gluteBridge:'bridge',pushElevated:'pushElev',pushPause:'push',splitSquat:'split',reverseLunge:'lunge',goblet:'squat',oneRow:'row',bentRow:'row',rdl:'hinge',floorPress:'floor',squeezePress:'floor',skullCrusher:'triFloor',curl:'curl',hammer:'curl',concentration:'curlSeated',reverseCurl:'curl',tricepsOH:'tri',shoulderPress:'up',deadBug:'bug',treadmill:'walk'};
 const line=(a,b,c,d)=>`<line x1="${a}" y1="${b}" x2="${c}" y2="${d}"/>`;
 const head=(x,y)=>`<circle cx="${x}" cy="${y}" r="13"/>`;
+const wrist=palm=>`<path d="M22 104H184M24 128H166" />
+ <path d="M184 104L255 147" opacity=".35" stroke-dasharray="6 9"/>
+ <path d="M184 104L255 62M240 40L270 84" />
+ <path stroke-width="13" d="M228 48L252 32M258 92L282 76"/>
+ <path stroke="#ff6195" d="M277 144Q299 124 290 96L281 111M290 96L304 106"/>
+ <text x="28" y="65" font-size="17" stroke="none" fill="#fff">Ладонь ${palm}</text>`;
 const motion={
+ wristUp:wrist('вверх'),wristDown:wrist('вниз'),
  plank:`${head(56,99)}<path d="M82 100L259 144L272 160M83 100L73 160H28M20 165H300" />`,
  side:`${head(71,86)}<path d="M90 95L263 151M94 97L84 155H49M94 97L128 64L150 110M20 160H300"/>`,
  hold:`${head(163,28)}<path d="M163 48V115L142 182M163 115L184 182M122 117L134 55H192L204 117"/><path stroke-width="14" d="M105 120H138M188 120H221"/>`,
@@ -60,7 +67,7 @@ function assetFor(key){
  if(!asset||!safeUrl(asset.src))return null;
  return {...asset,src:safeUrl(asset.src),poster:safeUrl(asset.poster)};
 }
-function graphicFor(key){const mode=category[key]||'curl';return `<div class="motion-card"><div class="motion-label"><span class="motion-pulse"></span> ${mode==='fly'?'Наклон сбоку · разведение спереди':['calf','bridge','crunch','bar','side','hold','plank','rings','incline'].includes(mode)?'Схема положения и движения':'Схематичная анимация движения'}</div><svg aria-label="Схема направления движения" role="img" viewBox="0 0 325 205" class="motion-svg ${mode}" xmlns="http://www.w3.org/2000/svg"><g fill="none" stroke="#f1a7bd" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">${motion[mode]}</g></svg><small>Показывает принцип движения, не точную технику. Читай подсказки ниже.</small></div>`;}
+function graphicFor(key){const mode=category[key]||'curl';return `<div class="motion-card"><div class="motion-label"><span class="motion-pulse"></span> ${mode==='fly'?'Наклон сбоку · разведение спереди':['calf','bridge','crunch','bar','wristUp','wristDown','side','hold','plank','rings','incline'].includes(mode)?'Схема положения и движения':'Схематичная анимация движения'}</div><svg aria-label="Схема направления движения" role="img" viewBox="0 0 325 205" class="motion-svg ${mode}" xmlns="http://www.w3.org/2000/svg"><g fill="none" stroke="#f1a7bd" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">${motion[mode]}</g></svg><small>Показывает принцип движения, не точную технику. Читай подсказки ниже.</small></div>`;}
 function render(key){
  const asset=assetFor(key);if(!asset)return graphicFor(key);
  const name=window.FORMA_EXERCISES?.[key]?.name||'Упражнение',gif=asset.type==='gif',paused=gif&&asset.poster&&isPaused(key);
