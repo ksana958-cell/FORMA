@@ -87,7 +87,7 @@ function buildSessionRows(plan,mode,pause=true,w=weekOf(today),bar='off'){
   keys.unshift(bar);
  }
  const rows=keys.map((k,i)=>{
-  const key=k==='pushUp'&&pause?'pushPause':plan.id==='thu'&&p.bench&&k==='floorPress'?'inclinePress':plan.id==='thu'&&p.rings&&k==='oneRow'?'ringRow':k;
+  const key=k==='pushUp'&&pause?'pushPause':plan.id==='thu'&&p.rings&&k==='oneRow'?'ringRow':k;
   const e=prescription(key,plan.id);
   const n=mode==='yuta'?1:short?2:mode==='easy'?Math.min(e.sets,i<2?2:1):A.count(e.sets,w,i);
   const goal=A.suggest(key,n,e.reps,state.workouts.filter(h=>h.date<=today),p,mode,w);
@@ -150,12 +150,12 @@ function program(w=weekOf(today)){
 }
 function catalog(){
  openModal(modalHead('Каталог')+`<button class="text-button" data-week="${previewWeek}">← Программа</button>`+
- Object.entries(EX).map(([k,x])=>`<button class="v3-line" data-library-key="${k}"><span>${x.name}<small>${x.muscle}</small></span>›</button>`).join(''));
+ Object.entries(EX).filter(([k])=>k!=='inclinePress').map(([k,x])=>`<button class="v3-line" data-library-key="${k}"><span>${x.name}<small>${x.muscle}</small></span>›</button>`).join(''));
 }
 let previewWeek=1;
 function technique(k,library){
  const x=EX[k];if(!x)return;
- const subs={pull:'bandPull',bandPull:'pull',floorPress:'pushUp',inclinePress:'floorPress',oneRow:'ringRow',ringRow:'oneRow',reverseLunge:'splitSquat',pushUp:'pushPause',pushPause:'pushUp',curl:'hammer',hammer:'curl',tricepsOH:'skullCrusher',skullCrusher:'tricepsOH',rope:'treadmill',plank:'deadBug'};
+ const subs={pull:'bandPull',bandPull:'pull',floorPress:'pushUp',oneRow:'ringRow',ringRow:'oneRow',reverseLunge:'splitSquat',pushUp:'pushPause',pushPause:'pushUp',curl:'hammer',hammer:'curl',tricepsOH:'skullCrusher',skullCrusher:'tricepsOH',rope:'treadmill',plank:'deadBug'};
  openModal(modalHead(x.name)+`<button class="text-button" ${library?'data-library':'data-week="'+previewWeek+'"'}>← ${library?'Каталог':'Программа'}</button>
  <p class="plan-help">${x.muscle}</p>${window.FORMA_VISUALS.render(k==='pushPause'?'pushUp':k)}
  <div class="coach-box">${x.steps.map((v,i)=>`<p>${i+1}. ${v}</p>`).join('')}</div><p>✓ ${x.good}</p><p>Избегай: ${x.bad}</p><p>${x.breath}</p>
@@ -204,7 +204,7 @@ function settingsFields(p){
  <p class="helper">Изменение даты пересчитает недели. История сохранится.</p>
  <label class="field-group">Веса одной гантели, кг<input class="field" name="weights" value="${p.weights.join(' ')}" placeholder="Например: 3  5  7.5  10  15"></label>
  <p class="helper">Раздели пробелами. Без списка приложение предложит только повторы.</p>
- ${[['bar','Турник'],['band','Петля · подтягивания с помощью'],['bench','Скамья · наклонный жим в четверг'],['rings','Кольца · тяга в четверг'],['quiet','Меньше движения'],['haptic','Вибрация Telegram'],['sound','Звук таймера скакалки'],['report','Итоги месяца в Telegram вместе с напоминаниями']].map(([k,label])=>`<label class="toggle"><input type="checkbox" name="${k}" ${p[k]?'checked':''}>${label}</label>`).join('')}`;
+ ${[['bar','Турник'],['band','Петля · подтягивания с помощью'],['rings','Кольца · тяга в четверг'],['quiet','Меньше движения'],['haptic','Вибрация Telegram'],['sound','Звук таймера скакалки'],['report','Итоги месяца в Telegram вместе с напоминаниями']].map(([k,label])=>`<label class="toggle"><input type="checkbox" name="${k}" ${p[k]?'checked':''}>${label}</label>`).join('')}`;
 }
 function calControls(d){
  const p=prefs(),slot=scheduled(d),source=slot?.source;
