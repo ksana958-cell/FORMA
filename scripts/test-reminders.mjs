@@ -3,10 +3,10 @@ import {runReminders} from '../src/worker.js';
 const realFetch=globalThis.fetch;
 const sent=[];
 let completed=false;
-const user={user_id:'test-user',chat_id:'test-chat',timezone:'Europe/Moscow',reminder_time:'18:30',last_reminder_day:null};
-const env={BOT_TOKEN:'123:LOCAL_TEST_ONLY',APP_URL:'https://example.invalid',DB:{prepare(sql){return {bind(...args){return {
+const user={user_id:'test-user',chat_id:'test-user',timezone:'Europe/Moscow',reminder_time:'18:30',last_reminder_day:null};
+const env={OWNER_TELEGRAM_ID:'test-user',BOT_TOKEN:'123:LOCAL_TEST_ONLY',APP_URL:'https://example.invalid',DB:{prepare(sql){return {bind(...args){return {
  async all(){assert(sql.startsWith('SELECT user_id'));return {results:[user]};},
- async first(){assert(sql.startsWith('SELECT id FROM workouts'));return completed?{id:'done'}:null;},
+ async first(){if(sql.startsWith('SELECT COUNT'))return {days:9,duration:5400};assert(sql.startsWith('SELECT id FROM workouts'));return completed?{id:'done'}:null;},
  async run(){assert(sql.startsWith('UPDATE users SET last_reminder_day'));user.last_reminder_day=args[0];return {success:true};}
 };}};}}};
 globalThis.fetch=async(url,options)=>{assert(String(url).startsWith('https://api.telegram.org/bot123:LOCAL_TEST_ONLY/sendMessage'));sent.push(JSON.parse(options.body));return new Response(JSON.stringify({ok:true,result:{message_id:sent.length}}),{status:200,headers:{'Content-Type':'application/json'}});};
@@ -28,5 +28,13 @@ try{
   user.last_reminder_day=null;user.reminder_time=target;const before=sent.length;
   await runReminders(env,new Date(utc));assert.equal(sent.length,before+1,target);
  }
+ const prefs=globalThis.FORMA3.defaults('2026-10-12');
+ prefs.moves['2026-10-23']='2026-10-24';prefs.events['2026-10-24']='rehearsal';prefs.events['2026-10-22']='show';prefs.report=true;
+ user.prefs=JSON.stringify(prefs);user.reminder_time='18:30';user.last_reminder_day=null;
+ const count=sent.length;
+ for(const d of ['2026-10-22','2026-10-23','2026-10-24','2026-11-01'])await runReminders(env,new Date(d+'T15:30:00Z'));
+ assert.equal(sent.length,count+2);assert(sent.at(-2).text.includes('ЮТА'));assert(sent.at(-1).text.includes('90 мин'));
+ user.chat_id='unlinked';
+ await runReminders(env,new Date('2026-11-02T15:30:00Z'));assert.equal(sent.length,count+2);
  console.log('PASS reminders: Mon/Tue/Thu/Fri, focus and cardio, rest days, deduplication, completed-day suppression, time window, and local timezone. Telegram requests were mocked; no messages sent.');
 }finally{globalThis.fetch=realFetch;}

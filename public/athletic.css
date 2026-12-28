@@ -1,0 +1,44 @@
+/* Athletic 3.0 */
+.tabbar {grid-template-columns:repeat(4,minmax(0,1fr));padding-inline:6px}
+.tabbar .tab span {font-size:clamp(9px,2.7vw,12px);letter-spacing:0;text-transform:none}
+.tabbar .tab {padding-inline:0}
+.v3-cycle,.v3-line,.v3-weeks button {font:inherit;color:#f8f6f7;border:none;background:none;min-height:44px}
+.v3-cycle {display:grid;gap:9px;width:100%;margin:0 0 15px;padding:4px 0;font-size:13px;font-weight:650}
+.v3-cycle span,.v3-line {display:flex;justify-content:space-between;align-items:center;gap:8px}
+.v3-cycle b,.v3-line b {color:#ff81a5;font-size:13px}
+.v3-track i {height:4px;border-radius:4px;background:#434147;flex:1}
+.v3-track .lit {background:#f93872}
+.v3-weeks {display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin:12px 0 18px}
+.v3-weeks button {background:#323035;border-radius:12px;font-weight:650}
+.v3-weeks [aria-pressed=true] {background:#ba154e;color:white}
+.v3-line {text-align:left;width:100%;border-bottom:1px solid #ffffff19;padding:12px 0;font-size:14px;line-height:1.35}
+.v3-line small {display:block;color:#c1bbc1;margin-top:3px}
+.v3-line b {max-width:45%;text-align:right;flex-shrink:0}
+.sheet .choice-strip {flex-wrap:wrap}
+.sheet .choice {min-height:44px;flex:1 1 77px;padding:8px 5px}
+.sheet [data-effort] {flex-basis:46px}
+.sheet [data-effort=easy] {flex-basis:75px}
+.sheet [data-day-event] {flex-basis:42%}
+.sheet .field-group,.sheet .toggle {min-width:0;margin-block:10px;font-size:14px;line-height:1.4}
+.sheet .field,.sheet input[type=range] {display:block;min-width:0;width:100%;min-height:44px;accent-color:#f93872;color-scheme:dark}
+.sheet .text-button,.sheet .toggle,.sheet .close-btn,.sheet .small-outline {min-height:44px}
+.sheet .close-btn {min-width:44px}
+.sheet .cal-day.has-event {outline:1px solid #ed84b2;outline-offset:-3px}
+.sheet .cal-day.missed {text-decoration:line-through;color:#bab1b9}
+.sheet .fold>summary {cursor:pointer;min-height:44px;padding-block:12px}
+.sheet .v2-indicator button {margin-top:12px}
+.comparison {position:relative;overflow:hidden;border-radius:18px;background:#100f11;aspect-ratio:3/4}
+.comparison img {position:absolute;width:100%;height:100%;inset:0;object-fit:contain;scale:var(--zoom,1)}
+.comparison img:last-child {clip-path:inset(0 calc(50% + (50% - var(--divide,50%)) / var(--zoom,1)) 0 0)}
+.comparison:after {content:"";position:absolute;top:0;bottom:0;left:var(--divide,50%);width:2px;background:#fff;box-shadow:0 0 4px #000}
+:focus-visible {outline:2px solid #ff85ab;outline-offset:2px}
+html.quiet *,html.quiet *::after,html.quiet *::before {animation:none!important;transition:none!important;scroll-behavior:auto!important}
+@media (prefers-reduced-motion: reduce){*,*::after,*::before {animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+.sheet .v2-photo-delete,.calendar-month-nav button {width:44px;height:44px}
+.sheet .v2-photo small {display:block;white-space:normal;overflow-wrap:anywhere;line-height:1.3}
+.sheet .v2-form-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+.sheet .v2-stat b {overflow-wrap:anywhere}
+.sheet .fold {overflow-wrap:anywhere}
+.sheet:focus {outline:0}
+.sheet .choice-strip:has([data-session-mode]) {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
